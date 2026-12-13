@@ -48,3 +48,17 @@ mark { background: #ffe58f; padding: 0 1px; }
 pre { white-space: pre-wrap; font-size: .82rem; background: #f3f6f8; padding: 10px; border-radius: 8px; max-height: 300px; overflow: auto; }
 footer { color: var(--suave); font-size: .8rem; text-align: center; padding: 20px; }
 .tarjeta > canvas { max-width: 100%; }
+
+.destacado { border-left: 4px solid var(--agua); }
+.destacado h2 { margin: 0 0 8px; font-size: 1.25rem; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.tarjetas .tarjeta p { margin: 6px 0 0; color: var(--tinta-2); font-size: .92rem; }
+.advertencia { background: #fff7e6; border-color: #f0d9a8; }
+.advertencia ul, .preguntas, .pasos, .referencias { margin: 0; padding-left: 20px; }
+.preguntas li, .advertencia li, .pasos li { margin: 6px 0; }
+.preguntas a { font-size: .85rem; margin-left: 6px; }
+.referencias li { margin: 6px 0; font-size: .88rem; padding-left: 4px; }
+.glosario td:first-child { font-weight: 600; width: 200px; color: var(--tinta); }
+#p-proposito h3, #p-teoria h3 { margin: 18px 0 8px; }
+#p-teoria .tarjeta h3 { margin-top: 0; }
+#p-teoria table { margin: 8px 0; }

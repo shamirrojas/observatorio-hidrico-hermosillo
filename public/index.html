@@ -17,12 +17,70 @@
   <div class="aviso"><b>Cómo leer estos datos.</b> Los boletines registran lo que la institución decidió comunicar, no todos los eventos ocurridos. Un 0 significa "sin eventos comunicados"; el gris rayado significa "sin información". La extracción es automática y está en revisión: consulta la evidencia antes de citar una cifra.</div>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs" id="tabs">
+    <button data-p="proposito">Para qué sirve</button>
     <button data-p="mapa" class="activo">Mapa</button>
     <button data-p="tendencia">Tendencia</button>
     <button data-p="eventos">Eventos</button>
     <button data-p="buscar">Buscar en boletines</button>
+    <button data-p="teoria">Marco teórico</button>
     <button data-p="datos">Datos y método</button>
   </nav>
+
+
+  <section class="panel" id="p-proposito">
+    <div class="tarjeta destacado">
+      <h2>Un registro público y verificable de lo que Agua de Hermosillo comunica sobre el servicio de agua</h2>
+      <p>El observatorio reúne todos los boletines publicados por el organismo operador desde 2019, identifica en ellos los eventos que afectan el servicio (cortes, fugas, baja presión, fallas eléctricas, colapsos de drenaje) y las acciones institucionales (obras, mantenimiento, inversiones), los ubica por colonia y calcula indicadores comparables entre zonas de la ciudad y a lo largo del tiempo.</p>
+      <p>Cada cifra se puede rastrear hasta la frase exacta del boletín que la sustenta.</p>
+    </div>
+
+    <h3>Qué hace</h3>
+    <div class="tarjetas">
+      <div class="tarjeta"><b>1. Reúne</b><p>Revisa el portal de Agua de Hermosillo todos los días, descarga cada boletín nuevo y guarda una copia del original con su huella digital (SHA-256). Si el organismo modifica un boletín, la versión anterior se conserva.</p></div>
+      <div class="tarjeta"><b>2. Ordena</b><p>Lee cada boletín y extrae el tipo de evento, la causa declarada, las fechas, la duración, la población afectada, la infraestructura y las colonias mencionadas. Une en un solo evento los boletines que hablan de lo mismo (el aviso de corte y el de restablecimiento, por ejemplo).</p></div>
+      <div class="tarjeta"><b>3. Ubica y mide</b><p>Asigna cada mención a una de las 775 colonias delimitadas por el INEGI y calcula, por colonia, cuántos eventos se comunicaron, con qué regularidad, cuánto duraron, cuántos tuvieron seguimiento y cómo se combinan con las condiciones sociales del lugar.</p></div>
+    </div>
+
+    <h3>Preguntas que ayuda a responder</h3>
+    <ul class="preguntas">
+      <li>¿Qué colonias aparecen con más frecuencia en los avisos de cortes, fugas o baja presión? <a href="#" data-ir="mapa">Ver mapa</a></li>
+      <li>¿En qué meses del año se concentran los eventos comunicados? <a href="#" data-ir="tendencia">Ver tendencia</a></li>
+      <li>¿Qué eventos se anunciaron y nunca tuvieron un boletín de seguimiento? <a href="#" data-ir="eventos">Ver eventos</a></li>
+      <li>¿Qué dijo exactamente el organismo sobre una colonia, un pozo o una obra? <a href="#" data-ir="buscar">Buscar en boletines</a></li>
+      <li>¿Las colonias con más eventos comunicados son también las de mayor vulnerabilidad social? <a href="#" data-ir="mapa">Ver IVHT y conglomerados</a></li>
+      <li>¿Dónde se anuncian inversiones y obras, y dónde se ejecutan? <a href="#" data-ir="datos">Descargar inversiones</a></li>
+    </ul>
+
+    <h3>Para quién</h3>
+    <div class="tarjetas">
+      <div class="tarjeta"><b>Investigación y docencia</b><p>Base de datos reproducible para tesis, artículos y prácticas de análisis espacial, estadística y análisis de contenido. Todos los datos se descargan en CSV.</p></div>
+      <div class="tarjeta"><b>Periodismo y sociedad civil</b><p>Consulta de lo que se comunicó, cuándo y sobre qué colonias, con la cita textual y el enlace al boletín original.</p></div>
+      <div class="tarjeta"><b>Vecinos y comités de colonia</b><p>Historial de avisos sobre su colonia para documentar problemas recurrentes ante las autoridades.</p></div>
+      <div class="tarjeta"><b>Gestión pública</b><p>Vista de conjunto de la comunicación institucional y de las zonas que concentran incidencias, como apoyo para priorizar obras y mejorar los avisos a la población.</p></div>
+    </div>
+
+    <h3>Lo que el observatorio no es</h3>
+    <div class="tarjeta advertencia">
+      <ul>
+        <li><b>No es un sistema oficial</b> de Agua de Hermosillo ni sustituye sus canales de atención. Para reportar una fuga o falta de agua, comunícate directamente con el organismo.</li>
+        <li><b>No informa en tiempo real.</b> Refleja lo publicado en los boletines, que se revisan una vez al día.</li>
+        <li><b>No mide todos los eventos que ocurren.</b> Solo los que el organismo decidió comunicar. Una colonia sin eventos en el mapa no es necesariamente una colonia sin problemas.</li>
+        <li><b>No asigna responsabilidades ni establece causas.</b> Registra la causa que el boletín declara, cuando la declara.</li>
+        <li><b>Sus datos están en revisión.</b> La extracción es automática y su precisión se mide con una muestra revisada a mano. Antes de citar una cifra, consulta la evidencia.</li>
+      </ul>
+    </div>
+
+    <h3>Cómo usarlo</h3>
+    <ol class="pasos">
+      <li>En <b>Mapa</b>, elige un indicador, un año y un tipo de evento.</li>
+      <li>Haz clic en una colonia para ver sus indicadores y abre la lista de sus eventos.</li>
+      <li>En la ficha de cada evento, lee la <b>cita textual</b> y abre el boletín original o la copia archivada.</li>
+      <li>En <b>Datos y método</b>, descarga las tablas para tu propio análisis.</li>
+    </ol>
+
+    <h3>Cómo citar</h3>
+    <p class="cita" id="cita-sitio">Observatorio de Gestión Hídrica de Hermosillo. (2026). <i>Observatorio de Gestión Hídrica de Hermosillo</i> [Base de datos y sitio web]. Universidad de Sonora.</p>
+  </section>
 
   <section class="panel activo" id="p-mapa">
     <div class="fila">
@@ -70,6 +128,103 @@
     <div class="fila"><label style="flex:1">Palabras <input id="b-q" placeholder="ej. baja presión pozo"></label><button class="btn" id="b-ir">Buscar</button></div>
     <div id="b-res"></div>
     <p class="mini">Sin resultados significa que ningún boletín lo menciona. No significa que no haya ocurrido.</p>
+  </section>
+
+
+  <section class="panel" id="p-teoria">
+    <div class="tarjeta destacado">
+      <h2>Marco teórico y conceptos</h2>
+      <p>El observatorio combina cuatro campos: la seguridad hídrica y el derecho humano al agua, la gestión del suministro urbano, el análisis de vulnerabilidad y el análisis espacial. Esta sección explica cómo cada uno define lo que el sistema mide y cómo deben leerse sus resultados.</p>
+    </div>
+
+    <div class="tarjeta">
+      <h3>1. Seguridad hídrica y derecho humano al agua</h3>
+      <p>ONU-Agua (2013) define la seguridad hídrica como la capacidad de una población para salvaguardar el acceso sostenible a cantidades adecuadas de agua de calidad aceptable para sostener los medios de vida, el bienestar humano y el desarrollo socioeconómico. La definición pone el acento en la continuidad del acceso, no solo en la existencia de una conexión.</p>
+      <p>En México, el derecho humano al agua tiene rango constitucional desde la reforma al artículo 4.º publicada en el Diario Oficial de la Federación el 8 de febrero de 2012. Ese marco convierte la continuidad del servicio y la información pública sobre sus interrupciones en asuntos de interés público.</p>
+      <p><b>En el observatorio:</b> cada interrupción, baja de presión o falla comunicada se registra como un evento que afecta el acceso de una población concreta, en un lugar y un periodo determinados.</p>
+    </div>
+
+    <div class="tarjeta">
+      <h3>2. Suministro urbano e intermitencia</h3>
+      <p>La literatura distingue entre el acceso a la red y la continuidad del servicio. Un sistema de suministro intermitente entrega agua por tuberías solo durante una parte del día o de la semana. Kumpel y Nelson (2016) documentan que esta práctica es común en países de ingreso bajo y medio, que se asocia con riesgos para la calidad del agua y que obliga a los hogares a adaptarse con almacenamiento (tinacos y cisternas).</p>
+      <p>En Hermosillo, el Censo 2020 indica que prácticamente todas las viviendas tienen agua entubada dentro. El problema relevante no es la conexión sino la continuidad, y esa información no la recoge el censo. Por eso los boletines son una fuente valiosa: son uno de los pocos registros públicos y sistemáticos de las interrupciones.</p>
+      <p><b>En el observatorio:</b> los tipos de evento (corte programado o imprevisto, baja presión, fuga, avería, falla eléctrica, sequía, calidad del agua, drenaje) describen distintas formas de discontinuidad del servicio.</p>
+    </div>
+
+    <div class="tarjeta">
+      <h3>3. Vulnerabilidad: exposición, sensibilidad y capacidad de respuesta</h3>
+      <p>Turner et al. (2003) proponen que la vulnerabilidad de un sistema humano y ambiental no depende solo de su exposición a un peligro, sino también de su sensibilidad y de su capacidad para responder y recuperarse. El mismo corte de agua no tiene el mismo efecto en una colonia con recursos para almacenar y comprar agua que en una colonia con menos escolaridad y sin seguridad social.</p>
+      <p><b>En el observatorio</b>, el Índice preliminar de Vulnerabilidad Hídrica Territorial (IVHT) traduce ese marco a cinco dimensiones medibles por colonia:</p>
+      <table>
+        <thead><tr><th>Componente del marco</th><th>Dimensión del IVHT</th><th>Peso inicial</th><th>Fuente</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="3">Exposición</td><td>Frecuencia de eventos comunicados</td><td>30 %</td><td>Boletines</td></tr>
+          <tr><td>Duración documentada de las afectaciones</td><td>25 %</td><td>Boletines</td></tr>
+          <tr><td>Recurrencia (meses con eventos)</td><td>15 %</td><td>Boletines</td></tr>
+          <tr><td>Sensibilidad</td><td>Vulnerabilidad socioeconómica (población sin afiliación a servicios de salud y rezago educativo)</td><td>20 %</td><td>Censo 2020</td></tr>
+          <tr><td>Condiciones de acceso</td><td>Déficit de infraestructura (viviendas sin agua entubada dentro)</td><td>10 %</td><td>Censo 2020</td></tr>
+        </tbody>
+      </table>
+      <p class="mini">Los pesos son una propuesta inicial que no ha sido validada. Su revisión con personas expertas (por ejemplo, mediante Delphi o AHP) y el análisis de sensibilidad son parte del trabajo pendiente. La dimensión de infraestructura casi no varía entre colonias de Hermosillo, por lo que su aporte actual al índice es mínimo.</p>
+    </div>
+
+    <div class="tarjeta">
+      <h3>4. La comunicación institucional como fuente de datos</h3>
+      <p>Los boletines no son un registro operativo de fallas: son comunicación pública que el organismo decide emitir. Analizarlos de forma sistemática es una aplicación del análisis de contenido, entendido como una técnica para hacer inferencias replicables y válidas a partir de textos (Krippendorff, 2018).</p>
+      <p>Esto tiene dos consecuencias para la lectura de los datos:</p>
+      <ul>
+        <li><b>Sesgo de publicación.</b> Lo que se comunica depende de decisiones editoriales, de la gravedad del evento y del periodo. El número de boletines por año varía mucho (de 124 en 2019 a 10 en 2024), por lo que el sitio muestra también los eventos por boletín publicado.</li>
+        <li><b>Trazabilidad.</b> Para que el análisis sea replicable, cada dato extraído se guarda con su cita textual, su posición en el texto, el enlace al boletín y la regla que lo produjo.</li>
+      </ul>
+    </div>
+
+    <div class="tarjeta">
+      <h3>5. Análisis espacial</h3>
+      <p><b>Autocorrelación espacial.</b> Mide si los valores de un indicador en colonias vecinas se parecen más de lo que cabría esperar por azar. El índice de Moran (Moran, 1950) resume ese patrón para toda la ciudad; los indicadores locales de asociación espacial, LISA (Anselin, 1995), identifican dónde están los conglomerados.</p>
+      <p><b>Corrección por comparaciones múltiples.</b> Al evaluar cientos de colonias a la vez, algunas parecerán significativas por azar. El observatorio controla la tasa de falsos descubrimientos con el procedimiento de Benjamini y Hochberg (1995).</p>
+      <p><b>Unidad de análisis.</b> Los resultados dependen de cómo se dibujan las unidades territoriales, el llamado problema de la unidad de área modificable (Openshaw, 1984). El observatorio usa la delimitación oficial de colonias del INEGI (2025) porque es la unidad con la que los boletines nombran los lugares. La población de cada colonia se estima a partir de las manzanas del Censo 2020.</p>
+      <p><b>Asociación no es causalidad.</b> Que dos indicadores coincidan en el mapa no demuestra que uno cause al otro.</p>
+    </div>
+
+    <div class="tarjeta">
+      <h3>Glosario</h3>
+      <table class="glosario"><tbody>
+        <tr><td>Boletín</td><td>Comunicado publicado por Agua de Hermosillo en su portal. Es la unidad documental del observatorio.</td></tr>
+        <tr><td>Evento o incidencia</td><td>Afectación del servicio descrita en un boletín: corte, baja presión, fuga, avería, falla eléctrica, sequía, problema de calidad del agua o de drenaje.</td></tr>
+        <tr><td>Evento único</td><td>Un evento después de unir los boletines que lo describen (aviso, seguimiento y restablecimiento).</td></tr>
+        <tr><td>Acción institucional</td><td>Obra, mantenimiento, inversión, programa o campaña que el boletín anuncia o reporta.</td></tr>
+        <tr><td>Colonia afectada</td><td>Colonia que el boletín señala como afectada por un evento. Se distingue de la colonia <i>beneficiada por una obra</i> y de la colonia mencionada solo como <i>referencia</i> (por ejemplo, la ubicación de una oficina).</td></tr>
+        <tr><td>Evidencia</td><td>Registro que vincula un dato extraído con la frase exacta del boletín, su posición en el texto, la URL y la regla que lo produjo.</td></tr>
+        <tr><td>Fecha derivada</td><td>Fecha que el boletín no da completa (por ejemplo, "el próximo martes 14 de enero") y que se resuelve a partir de la fecha de publicación. Se marca para distinguirla de una fecha explícita.</td></tr>
+        <tr><td>Estado del evento</td><td>Anunciado, en ejecución, concluido, restablecimiento comunicado o sin seguimiento documentado. "Sin seguimiento" significa que no hubo un boletín posterior, no que el problema siga sin resolverse.</td></tr>
+        <tr><td>Frecuencia</td><td>Número de eventos únicos comunicados que afectan a una colonia en el periodo elegido.</td></tr>
+        <tr><td>Recurrencia</td><td>Proporción de meses con al menos un evento, sobre los meses con boletines publicados.</td></tr>
+        <tr><td>Tasa por 1,000 habitantes</td><td>Frecuencia dividida entre la población estimada de la colonia y multiplicada por 1,000. Es inestable en colonias con muy poca población.</td></tr>
+        <tr><td>Respuesta documentada</td><td>Porcentaje de eventos de una colonia con un boletín que comunica su restablecimiento o conclusión.</td></tr>
+        <tr><td>IVHT</td><td>Índice preliminar de Vulnerabilidad Hídrica Territorial (0 a 100). Solo se calcula cuando la colonia tiene las cinco dimensiones.</td></tr>
+        <tr><td>Cero y sin información</td><td>Cero significa que no se comunicaron eventos en el periodo. Sin información (rayado gris) significa que falta el dato para calcular el indicador.</td></tr>
+        <tr><td>Conglomerado alto-alto</td><td>Colonia con un valor alto rodeada de colonias con valores altos, con significancia estadística. Bajo-bajo es el caso inverso; alto-bajo y bajo-alto son valores atípicos respecto a sus vecinas.</td></tr>
+        <tr><td>AGEB y manzana</td><td>Unidades del Marco Geoestadístico del INEGI. La manzana es la unidad censal más pequeña en zonas urbanas; varias manzanas forman un Área Geoestadística Básica (AGEB).</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="tarjeta">
+      <h3>Referencias</h3>
+      <ul class="referencias">
+        <li>Anselin, L. (1995). Local indicators of spatial association: LISA. <i>Geographical Analysis, 27</i>(2), 93-115.</li>
+        <li>Benjamini, Y., y Hochberg, Y. (1995). Controlling the false discovery rate: A practical and powerful approach to multiple testing. <i>Journal of the Royal Statistical Society: Series B, 57</i>(1), 289-300.</li>
+        <li>Decreto por el que se declara reformado el párrafo quinto y se adiciona un párrafo sexto al artículo 4.º de la Constitución Política de los Estados Unidos Mexicanos. (2012, 8 de febrero). <i>Diario Oficial de la Federación</i>.</li>
+        <li>Instituto Nacional de Estadística y Geografía. (2021). <i>Censo de Población y Vivienda 2020: Principales resultados por AGEB y manzana urbana</i>. INEGI.</li>
+        <li>Instituto Nacional de Estadística y Geografía. (2025). <i>Delimitación de colonias y otros asentamientos humanos 2025</i>. INEGI.</li>
+        <li>Instituto Nacional de Estadística y Geografía. (2025). <i>Marco Geoestadístico 2025</i>. INEGI.</li>
+        <li>Krippendorff, K. (2018). <i>Content analysis: An introduction to its methodology</i> (4.ª ed.). SAGE.</li>
+        <li>Kumpel, E., y Nelson, K. L. (2016). Intermittent water supply: Prevalence, practice, and microbial water quality. <i>Environmental Science &amp; Technology, 50</i>(2), 542-553.</li>
+        <li>Moran, P. A. P. (1950). Notes on continuous stochastic phenomena. <i>Biometrika, 37</i>(1-2), 17-23.</li>
+        <li>Openshaw, S. (1984). <i>The modifiable areal unit problem</i> (Concepts and Techniques in Modern Geography, 38). Geo Books.</li>
+        <li>Turner, B. L., II, Kasperson, R. E., Matson, P. A., McCarthy, J. J., Corell, R. W., Christensen, L., Eckley, N., Kasperson, J. X., Luers, A., Martello, M. L., Polsky, C., Pulsipher, A., y Schiller, A. (2003). A framework for vulnerability analysis in sustainability science. <i>Proceedings of the National Academy of Sciences, 100</i>(14), 8074-8079.</li>
+        <li>UN-Water. (2013). <i>Water security and the global water agenda: A UN-Water analytical brief</i>. United Nations University.</li>
+      </ul>
+    </div>
   </section>
 
   <section class="panel" id="p-datos">

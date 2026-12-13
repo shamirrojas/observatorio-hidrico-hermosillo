@@ -20,6 +20,13 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   if (b.dataset.p === "eventos" && !$("#e-tabla").children.length) eventos(0);
 });
 
+// Primera visita: abrir "Para qué sirve"; enlaces internos entre pestañas
+const irA = p => document.querySelector(`#tabs [data-p="${p}"]`)?.click();
+document.querySelectorAll("[data-ir]").forEach(a => a.onclick = e => { e.preventDefault(); irA(a.dataset.ir); window.scrollTo(0, 0); });
+try { if (!localStorage.getItem("ohh_visto")) { localStorage.setItem("ohh_visto", "1"); setTimeout(() => irA("proposito"), 0); } } catch { /* sin almacenamiento */ }
+const cita = document.getElementById("cita-sitio");
+if (cita) cita.insertAdjacentText("beforeend", ` ${location.origin}/ (consultado el ${new Date().toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })}).`);
+
 // ---------- Resumen ----------
 let R;
 async function resumen() {
