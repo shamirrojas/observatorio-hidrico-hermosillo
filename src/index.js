@@ -2,7 +2,7 @@
 // Público: /api/* y archivos de /public. Privado: /admin/api/* (sesión firmada con ADMIN_PASSWORD).
 // Tarea programada: inventario diario + lotes de descarga/extracción cada 15 minutos.
 import { inventariar, procesarLote, reextraerLote } from "./adquisicion.js";
-import { indicadoresColonia, serieMensual, CTE_EVENTOS } from "./indicadores.js";
+import { indicadoresColonia, serieMensual, lapsoMensual, CTE_EVENTOS } from "./indicadores.js";
 import { ahoraISO, claveColonia } from "./texto.js";
 import { deduplicar } from "./consolidar.js";
 
@@ -290,6 +290,7 @@ export default {
         const r = p.slice(5), q = Object.fromEntries(u.searchParams);
         if (r === "resumen") return json(await resumen(env));
         if (r === "indicadores") return json(await indicadoresColonia(env.DB, { anio: q.anio, tipo: q.tipo }), 200, { "cache-control": "public, max-age=300" });
+        if (r === "lapso") return json(await lapsoMensual(env.DB, { tipo: q.tipo }), 200, { "cache-control": "public, max-age=300" });
         if (r === "serie") return json(await serieMensual(env.DB, { tipo: q.tipo }), 200, { "cache-control": "public, max-age=300" });
         if (r === "eventos") return json(await listarEventos(env, u));
         if (r.startsWith("evento/")) { const f = await ficha(env, decodeURIComponent(r.slice(7))); return f ? json(f) : err("no existe", 404); }

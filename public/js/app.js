@@ -15,7 +15,7 @@ const LISA = { "alto-alto": "#b2182b", "bajo-bajo": "#2166ac", "alto-bajo": "#ef
 document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("activo", x === b));
   document.querySelectorAll(".panel").forEach(p => p.classList.toggle("activo", p.id === "p-" + b.dataset.p));
-  if (b.dataset.p === "mapa" && mapa) mapa.invalidateSize();
+  if (b.dataset.p === "mapa" && mapa) { mapa.invalidateSize(); dibujarHist(); }
   if (b.dataset.p === "tendencia") tendencia();
   if (b.dataset.p === "eventos" && !$("#e-tabla").children.length) eventos(0);
 });
@@ -137,6 +137,7 @@ async function iniciarMapa() {
   catch { $("#m-nota").textContent = "Aún no se ha cargado la capa de colonias. El mapa se activará cuando el administrador la suba."; return; }
   vecinos = vecinosQueen(geo.features);
   await actualizarMapa();
+  await cargarLapso();
 }
 
 function clases(vals) {
@@ -220,11 +221,136 @@ $("#m-moran").onclick = () => {
     $("#m-moran-res").innerHTML = `I de Moran = <b>${lisa.I.toFixed(3)}</b>, p = ${lisa.pGlobal.toFixed(3)} (${lisa.n} colonias; ${lisa.aislados} sin valor o sin vecinos).<br>
       Conglomerados: ${Object.entries(cuenta).map(([k, n]) => `${esc(k)} ${n}`).join(", ")}. Indicador: ${esc(campo)}. Asociación observacional, no causal.`;
     $("#m-ind").value = "lisa";
+    salirLapso();
     explicarIndicador();
     actualizarMapa();
   }, 30);
 };
-["#m-ind", "#m-anio", "#m-tipo"].forEach(s => $(s).onchange = () => { if (s !== "#m-ind") lisa = null; explicarIndicador(); actualizarMapa(); });
+["#m-ind", "#m-anio", "#m-tipo"].forEach(s => $(s).onchange = async () => {
+  if (s !== "#m-ind") lisa = null;
+  explicarIndicador();
+  if (s === "#m-ind") salirLapso();
+  await actualizarMapa();
+  await cargarLapso();
+});
+
+// ---------- Time lapse por tipo ----------
+const COLOR_TIPO = { corte_programado: "#1f77b4", corte_imprevisto: "#d62728", baja_presion: "#ff7f0e", fuga: "#17becf", falla_electrica: "#9467bd",
+  averia: "#8c564b", sequia: "#bcbd22", calidad_agua: "#2ca02c", drenaje_colectores: "#7f7f7f", sin_tipo: "#444" };
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const nombreMes = m => `${MESES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
+let L_ = null, lapsoActivo = false, lapsoTimer = null;
+
+function rangoMeses(desde, hasta) {
+  const out = []; let [a, m] = desde.split("-").map(Number); const [ha, hm] = hasta.split("-").map(Number);
+  while (a < ha || (a === ha && m <= hm)) { out.push(`${a}-${String(m).padStart(2, "0")}`); if (++m > 12) { m = 1; a++; } }
+  return out;
+}
+
+async function cargarLapso() {
+  if (!geo) return;
+  let d;
+  try { d = await get(`/api/lapso?tipo=${$("#m-tipo").value}`); } catch { $("#lapso").hidden = true; return; }
+  const bol = new Map(d.boletines_mes.map(r => [r.mes, r.boletines]));
+  const todos = [...bol.keys(), ...d.eventos_mes.map(r => r.mes)].sort();
+  if (!todos.length) { $("#lapso").hidden = true; return; }
+  let meses = rangoMeses(todos[0], todos[todos.length - 1]);
+  const anio = $("#m-anio").value;
+  if (anio) meses = meses.filter(m => m.startsWith(anio));
+  const porMes = new Map();
+  for (const [mes, col, tipo, n] of d.filas) { if (!porMes.has(mes)) porMes.set(mes, []); porMes.get(mes).push([col, tipo, n]); }
+  const prev = L_ ? L_.meses[+$("#l-rango").value] : null;
+  L_ = { meses, bol, ev: new Map(d.eventos_mes.map(r => [r.mes, r.eventos])), porMes, tipo: d.tipo };
+  $("#lapso").hidden = false;
+  const r = $("#l-rango"); r.max = Math.max(0, meses.length - 1);
+  const k = prev ? meses.indexOf(prev) : -1;
+  r.value = k >= 0 ? k : meses.length - 1;
+  dibujarHist();
+  if (lapsoActivo) pintarLapso(); else $("#l-mes").textContent = nombreMes(meses[+r.value]);
+}
+
+function dibujarHist() {
+  const c = $("#l-hist"); if (!L_ || !c.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 46;
+  c.width = W * dpr; c.height = H * dpr;
+  const x = c.getContext("2d"); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
+  const n = L_.meses.length, bw = W / n, max = Math.max(1, ...L_.meses.map(m => L_.ev.get(m) || 0));
+  const i = +$("#l-rango").value, v = +$("#l-ventana").value, ini = v ? i - v + 1 : 0;
+  L_.meses.forEach((m, k) => {
+    if (!L_.bol.get(m)) { x.fillStyle = "#e6e6e6"; x.fillRect(k * bw, H - 6, Math.max(1, bw - 0.5), 6); return; }
+    const h = Math.max(2, (H - 8) * (L_.ev.get(m) || 0) / max);
+    x.fillStyle = lapsoActivo && k <= i && k >= ini ? (k === i ? "#a50f15" : "#fb6a4a") : "#9ecae1";
+    x.fillRect(k * bw, H - h, Math.max(1, bw - 0.5), h);
+  });
+  x.fillStyle = "#555"; x.font = "10px system-ui"; x.textBaseline = "top";
+  let ult = "";
+  L_.meses.forEach((m, k) => { const a = m.slice(0, 4); if (a !== ult && (m.endsWith("-01") || k === 0)) { x.fillText(a, k * bw + 2, 0); ult = a; } });
+}
+
+function pintarLapso() {
+  if (!L_ || !capa) return;
+  lapsoActivo = true; $("#l-salir").hidden = false;
+  const i = +$("#l-rango").value, v = +$("#l-ventana").value, ini = v ? Math.max(0, i - v + 1) : 0;
+  const ventana = L_.meses.slice(ini, i + 1);
+  const agg = new Map();
+  for (const m of ventana) for (const [col, tipo, n] of L_.porMes.get(m) || []) {
+    const a = agg.get(col) || { n: 0, t: {} }; a.n += n; for (const t of tipo.split("|")) a.t[t] = (a.t[t] || 0) + n; agg.set(col, a);
+  }
+  const porTipo = !L_.tipo;
+  const dom = a => Object.entries(a.t).sort((p, q) => q[1] - p[1])[0][0];
+  const claseN = n => (n >= 5 ? 4 : n >= 3 ? 3 : n);
+  capa.eachLayer(l => {
+    const a = agg.get(l.feature.properties.colonia_id);
+    l.setStyle(a ? { fillColor: porTipo ? COLOR_TIPO[dom(a)] || "#444" : COLORES[claseN(a.n)], fillOpacity: .85, color: "#fff", weight: .6, dashArray: null }
+                 : { fillColor: "#f4f4f4", fillOpacity: .35, color: "#bbb", weight: .4, dashArray: null });
+  });
+  const sinBol = ventana.filter(m => !L_.bol.get(m)).length;
+  const etiqueta = ventana.length > 1 ? `${nombreMes(ventana[0])} a ${nombreMes(ventana[ventana.length - 1])}` : nombreMes(ventana[0]);
+  $("#l-mes").textContent = etiqueta;
+  const eventos = ventana.reduce((s, m) => s + (L_.ev.get(m) || 0), 0);
+  let html = `<b>${esc(L_.tipo ? TIPOS[L_.tipo] : "Tipo más frecuente")}</b><br><span class="mini">${esc(etiqueta)}</span><br>`;
+  if (porTipo) {
+    const presentes = new Set([...agg.values()].map(dom));
+    html += Object.keys(COLOR_TIPO).filter(t => presentes.has(t)).map(t => `<i style="background:${COLOR_TIPO[t]}"></i>${esc(TIPOS[t] || "Sin tipo")}`).join("<br>") || "Sin eventos localizados";
+  } else html += [[1, "1 evento"], [2, "2 eventos"], [3, "3 a 4"], [4, "5 o más"]].map(([k, t]) => `<i style="background:${COLORES[k]}"></i>${t}`).join("<br>");
+  html += `<br><i style="background:#f4f4f4"></i>sin eventos comunicados`;
+  leyenda.getContainer().innerHTML = html;
+  $("#m-nota").textContent = `${fmt(eventos)} eventos comunicados en la ventana · ${fmt(agg.size)} colonias con eventos localizados` +
+    (sinBol ? ` · ${sinBol} ${sinBol === 1 ? "mes" : "meses"} sin boletines en la ventana` : "") + ".";
+  dibujarHist();
+}
+
+function pausar() { clearInterval(lapsoTimer); lapsoTimer = null; $("#l-play").textContent = "▶"; }
+function salirLapso() {
+  pausar();
+  if (!lapsoActivo) return;
+  lapsoActivo = false; $("#l-salir").hidden = true;
+  if (L_) $("#l-mes").textContent = nombreMes(L_.meses[+$("#l-rango").value]);
+  dibujarHist();
+}
+$("#l-rango").oninput = () => pintarLapso();
+$("#l-ventana").onchange = () => { if (lapsoActivo) pintarLapso(); else dibujarHist(); };
+$("#l-vel").onchange = () => { if (lapsoTimer) { pausar(); $("#l-play").click(); } };
+$("#l-play").onclick = () => {
+  if (lapsoTimer) return pausar();
+  if (!L_) return;
+  const r = $("#l-rango");
+  if (+r.value >= +r.max) r.value = 0;
+  pintarLapso();
+  $("#l-play").textContent = "❚❚";
+  lapsoTimer = setInterval(() => {
+    if (+r.value >= +r.max) return pausar();
+    r.value = +r.value + 1; pintarLapso();
+  }, +$("#l-vel").value);
+};
+$("#l-salir").onclick = () => { salirLapso(); actualizarMapa(); };
+$("#l-hist").onclick = e => {
+  if (!L_) return;
+  const b = e.currentTarget.getBoundingClientRect();
+  $("#l-rango").value = Math.min(L_.meses.length - 1, Math.floor((e.clientX - b.left) / b.width * L_.meses.length));
+  pintarLapso();
+};
+window.addEventListener("resize", dibujarHist);
 
 // ---------- Tendencia ----------
 let g1, g2;

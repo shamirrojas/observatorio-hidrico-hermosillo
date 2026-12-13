@@ -76,3 +76,23 @@ export async function serieMensual(db, q = {}) {
   const m = new Map(ev.map(r => [r.mes, r]));
   return bol.map(b => ({ mes: b.mes, boletines: b.boletines, eventos: m.get(b.mes)?.eventos || 0, con_respuesta: m.get(b.mes)?.con_respuesta || 0 }));
 }
+
+// Serie mes a mes por colonia para el time lapse del mapa. Cuenta eventos canónicos (tras deduplicar);
+// el tipo de cada evento es el del registro canónico. Con filtro de tipo se incluyen los grupos que contengan ese tipo.
+export async function lapsoMensual(db, q = {}) {
+  const f = filtros({ tipo: q.tipo });
+  const cte = `WITH ${CTE_EVENTOS},
+    gc AS (SELECT canon, tipo FROM g WHERE evento_id = canon),
+    ec2 AS (SELECT DISTINCT g.canon, ec.colonia_id FROM evento_colonia ec JOIN g ON g.evento_id = ec.evento_id
+            WHERE ec.colonia_id IS NOT NULL AND ec.tipo_afectacion = 'afectada' AND ec.revision <> 'rechazado')`;
+  const filas = (await db.prepare(`${cte}
+    SELECT substr(ge.fecha,1,7) mes, ec2.colonia_id, COALESCE(gc.tipo,'sin_tipo') tipo, COUNT(*) n
+    FROM ec2 JOIN ge ON ge.canon = ec2.canon LEFT JOIN gc ON gc.canon = ge.canon
+    ${f.where ? f.where + " AND" : "WHERE"} ge.fecha IS NOT NULL GROUP BY mes, ec2.colonia_id, tipo`).bind(...f.params).all()).results;
+  const eventos = (await db.prepare(`${cte}
+    SELECT substr(ge.fecha,1,7) mes, COUNT(*) eventos, SUM(ge.canon IN (SELECT canon FROM ec2)) localizados
+    FROM ge ${f.where ? f.where + " AND" : "WHERE"} ge.fecha IS NOT NULL GROUP BY mes`).bind(...f.params).all()).results;
+  const bol = (await db.prepare(`SELECT substr(fecha_publicacion,1,7) mes, COUNT(*) boletines FROM boletines
+    WHERE duplicado_de IS NULL AND texto IS NOT NULL AND fecha_publicacion IS NOT NULL GROUP BY mes`).all()).results;
+  return { tipo: q.tipo || null, boletines_mes: bol, eventos_mes: eventos, filas: filas.map(r => [r.mes, r.colonia_id, r.tipo, r.n]) };
+}

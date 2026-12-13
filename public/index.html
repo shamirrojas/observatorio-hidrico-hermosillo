@@ -97,7 +97,27 @@
       <label>Tipo <select id="m-tipo" class="sel-tipo"><option value="">Todos</option></select></label>
     </div>
     <div class="grid2">
-      <div><div id="mapa"></div><p class="mini" id="m-nota"></p></div>
+      <div><div id="mapa"></div>
+        <div id="lapso" class="lapso" hidden aria-label="Time lapse por tipo de evento">
+          <canvas id="l-hist" height="46" title="Eventos comunicados por mes. Haz clic para ir a ese mes."></canvas>
+          <div class="lapso-ctrl">
+            <button id="l-play" type="button" class="btn" title="Reproducir o pausar">▶</button>
+            <input id="l-rango" type="range" min="0" max="0" value="0" aria-label="Mes">
+            <span id="l-mes" class="lapso-mes">Time lapse</span>
+          </div>
+          <div class="lapso-ctrl mini">
+            <label>Mostrar <select id="l-ventana">
+              <option value="1">solo ese mes</option>
+              <option value="3">ese mes y los 2 anteriores</option>
+              <option value="12">últimos 12 meses</option>
+              <option value="0">acumulado desde el inicio</option>
+            </select></label>
+            <label>Velocidad <select id="l-vel"><option value="1400">lenta</option><option value="800" selected>normal</option><option value="350">rápida</option></select></label>
+            <button id="l-salir" type="button" class="btn sec" hidden>Volver al indicador</button>
+          </div>
+          <p class="mini" id="l-nota">Mueve la barra o pulsa ▶ para ver, mes a mes, qué colonias tuvieron eventos comunicados del tipo elegido arriba en «Tipo». Con «Todos», cada colonia toma el color del tipo más frecuente en la ventana. Un mes gris en la gráfica no tuvo boletines: ahí la ausencia de color no significa ausencia de problemas.</p>
+        </div>
+        <p class="mini" id="m-nota"></p></div>
       <div>
         <div class="tarjeta indicador" id="m-explica"></div>
         <div class="tarjeta" id="m-detalle"><b>Selecciona una colonia</b><p class="mini">Haz clic en el mapa para ver sus indicadores y eventos.</p></div>
