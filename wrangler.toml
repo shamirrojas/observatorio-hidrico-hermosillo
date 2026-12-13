@@ -1,0 +1,37 @@
+name = "observatorio-hidrico"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[build]
+command = "node scripts/vendor.mjs"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "observatorio-hidrico-db"
+database_id = "608a5845-1b75-437f-9ce6-a5235bb1bbdc"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "observatorio-hidrico"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+BASE_URL = "https://aguadehermosillo.gob.mx/aguah"
+USER_AGENT = "ObservatorioHidricoHermosillo/1.0 (investigacion academica, Universidad de Sonora)"
+LOTE = "8"
+DEDUP_VENTANA_DIAS = "3"
+DEDUP_UMBRAL_JACCARD = "0.3"
+
+[observability]
+enabled = true
+
+# Secreto requerido (no va en este archivo):  ADMIN_PASSWORD
+# Se configura en Cloudflare > Workers > observatorio-hidrico > Settings > Variables and Secrets.

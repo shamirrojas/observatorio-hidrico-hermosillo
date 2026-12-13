@@ -1,0 +1,22 @@
+{
+  "name": "observatorio-hidrico-hermosillo",
+  "version": "1.0.0",
+  "description": "Observatorio de Gestión Hídrica de Hermosillo en Cloudflare Workers + D1 + R2",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "dev": "node scripts/vendor.mjs && wrangler dev --test-scheduled",
+    "test": "node --test test/*.test.mjs",
+    "deploy": "node scripts/vendor.mjs && wrangler deploy",
+    "migrar": "wrangler d1 migrations apply observatorio-hidrico-db --remote"
+  },
+  "devDependencies": {
+    "chart.js": "^4.4.1",
+    "leaflet": "^1.9.4",
+    "wrangler": "^4.173.1"
+  },
+  "type": "module",
+  "private": true
+}

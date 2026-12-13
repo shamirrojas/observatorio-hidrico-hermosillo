@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observatorio de Gestión Hídrica de Hermosillo</title>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/estilo.css">
+</head>
+<body>
+<header class="top">
+  <h1>Observatorio de Gestión Hídrica de Hermosillo</h1>
+  <p>Eventos de abastecimiento de agua comunicados en los boletines de Agua de Hermosillo. Cada dato enlaza a la cita textual del boletín de donde proviene.</p>
+</header>
+<main>
+  <div class="aviso"><b>Cómo leer estos datos.</b> Los boletines registran lo que la institución decidió comunicar, no todos los eventos ocurridos. Un 0 significa "sin eventos comunicados"; el gris rayado significa "sin información". La extracción es automática y está en revisión: consulta la evidencia antes de citar una cifra.</div>
+  <section class="kpis" id="kpis"></section>
+  <nav class="tabs" id="tabs">
+    <button data-p="mapa" class="activo">Mapa</button>
+    <button data-p="tendencia">Tendencia</button>
+    <button data-p="eventos">Eventos</button>
+    <button data-p="buscar">Buscar en boletines</button>
+    <button data-p="datos">Datos y método</button>
+  </nav>
+
+  <section class="panel activo" id="p-mapa">
+    <div class="fila">
+      <label>Indicador <select id="m-ind">
+        <option value="frecuencia">Eventos comunicados</option>
+        <option value="tasa_x1000">Eventos por 1,000 habitantes</option>
+        <option value="recurrencia">Recurrencia (meses con eventos / meses observados)</option>
+        <option value="respuesta_documentada_pct">Respuesta documentada (%)</option>
+        <option value="ivht">IVHT preliminar</option>
+        <option value="lisa">Conglomerados LISA</option>
+      </select></label>
+      <label>Año <select id="m-anio"><option value="">Todos</option></select></label>
+      <label>Tipo <select id="m-tipo" class="sel-tipo"><option value="">Todos</option></select></label>
+    </div>
+    <div class="grid2">
+      <div><div id="mapa"></div><p class="mini" id="m-nota"></p></div>
+      <div>
+        <div class="tarjeta" id="m-detalle"><b>Selecciona una colonia</b><p class="mini">Haz clic en el mapa para ver sus indicadores y eventos.</p></div>
+        <div class="tarjeta"><b>Autocorrelación espacial</b>
+          <p class="mini">Moran global y LISA sobre el indicador elegido (pesos Queen, 999 permutaciones, corrección FDR 5 %). Se calcula en tu navegador.</p>
+          <button class="btn sec" id="m-moran">Calcular</button><div id="m-moran-res" class="mini"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-tendencia">
+    <div class="fila"><label>Tipo <select id="t-tipo" class="sel-tipo"><option value="">Todos</option></select></label></div>
+    <div class="tarjeta"><b>Eventos únicos por mes</b><p class="mini">Barras: eventos. Línea: eventos por boletín publicado (corrige por la intensidad de comunicación del mes).</p><canvas id="g-serie" height="110"></canvas></div>
+    <div class="tarjeta"><b>Estacionalidad</b><p class="mini">Eventos por boletín según el mes del año, sumando todos los años.</p><canvas id="g-estac" height="80"></canvas></div>
+  </section>
+
+  <section class="panel" id="p-eventos">
+    <div class="fila">
+      <label>Año <select id="e-anio"><option value="">Todos</option></select></label>
+      <label>Tipo <select id="e-tipo" class="sel-tipo"><option value="">Todos</option></select></label>
+      <label>Colonia (ID) <input id="e-col" placeholder="COL-…"></label>
+      <label><span><input type="checkbox" id="e-sin"> Sin seguimiento documentado</span></label>
+      <button class="btn" id="e-ir">Filtrar</button>
+    </div>
+    <div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Colonias afectadas</th><th>Estado</th><th>Horas</th><th>Boletines</th></tr></thead><tbody id="e-tabla"></tbody></table></div>
+    <div class="fila" style="margin-top:8px"><button class="btn sec" id="e-ant">Anterior</button><span id="e-pag" class="mini"></span><button class="btn sec" id="e-sig">Siguiente</button></div>
+  </section>
+
+  <section class="panel" id="p-buscar">
+    <div class="fila"><label style="flex:1">Palabras <input id="b-q" placeholder="ej. baja presión pozo"></label><button class="btn" id="b-ir">Buscar</button></div>
+    <div id="b-res"></div>
+    <p class="mini">Sin resultados significa que ningún boletín lo menciona. No significa que no haya ocurrido.</p>
+  </section>
+
+  <section class="panel" id="p-datos">
+    <div class="grid2">
+      <div>
+        <div class="tarjeta"><b>Descargas (CSV UTF-8)</b><p id="d-descargas"></p>
+          <p class="mini">Capa de colonias: <a href="/api/colonias.geojson">colonias.geojson</a> (EPSG:4326). En QGIS se une con indicadores por <code>colonia_id</code>.</p></div>
+        <div class="tarjeta"><b>Indicadores</b>
+          <table><tbody>
+            <tr><td>Eventos comunicados</td><td>Eventos únicos (tras unir boletines del mismo evento) con la colonia como afectada.</td></tr>
+            <tr><td>Tasa</td><td>Eventos / población × 1,000. La población viene de la capa cargada (estimación por colonia).</td></tr>
+            <tr><td>Recurrencia</td><td>Meses con eventos / meses con al menos un boletín.</td></tr>
+            <tr><td>Respuesta documentada</td><td>Eventos con restablecimiento comunicado o conclusión / eventos × 100.</td></tr>
+            <tr><td>IVHT preliminar</td><td>100 × Σ peso × dimensión normalizada (0-1): frecuencia 30 %, horas documentadas 25 %, vulnerabilidad socioeconómica 20 %, recurrencia 15 %, déficit de infraestructura 10 %. Pesos no validados. NULL si falta una dimensión.</td></tr>
+          </tbody></table></div>
+        <div class="tarjeta"><b>Limitaciones</b><ul class="mini">
+          <li>Lo comunicado no es lo ocurrido; la intensidad de comunicación cambia por periodo y zona.</li>
+          <li>El sitio actual inicia en 2019; boletines anteriores no están disponibles.</li>
+          <li>La extracción usa reglas de vocabulario y está sujeta a validación manual (ver precisión en el informe de validación).</li>
+          <li>La infraestructura mencionada no tiene coordenadas publicadas y no se ubica en el mapa.</li>
+          <li>Las asociaciones espaciales no implican causalidad.</li></ul></div>
+      </div>
+      <div class="tarjeta"><b>Cobertura por año</b><table><thead><tr><th>Año</th><th>Boletines</th><th>Procesados</th></tr></thead><tbody id="d-cob"></tbody></table>
+        <p class="mini" id="d-act"></p></div>
+    </div>
+  </section>
+</main>
+<footer>Fuente: boletines de <a href="https://aguadehermosillo.gob.mx/aguah/">Agua de Hermosillo</a>. Mapa base © colaboradores de OpenStreetMap. Elaboración: Observatorio de Gestión Hídrica de Hermosillo, Universidad de Sonora.</footer>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/chart.umd.js"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

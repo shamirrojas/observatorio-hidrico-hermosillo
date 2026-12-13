@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel · Observatorio de Gestión Hídrica</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/estilo.css">
+</head>
+<body>
+<header class="top"><h1>Panel del observatorio</h1><p>Captura, revisión de extracciones, capa de colonias y validación. <a href="/" style="color:#b9cad8">Ver sitio público</a></p></header>
+<main>
+  <section id="login" class="tarjeta" style="max-width:380px;margin-top:20px">
+    <b>Entrar</b>
+    <div class="fila"><label style="flex:1">Contraseña <input type="password" id="pw"></label><button class="btn" id="entrar">Entrar</button></div>
+    <p class="mini" id="login-msg"></p>
+  </section>
+
+  <section id="app" class="oculto">
+    <nav class="tabs" id="tabs">
+      <button data-p="estado" class="activo">Estado</button>
+      <button data-p="colonias">Capa de colonias</button>
+      <button data-p="menciones">Menciones de colonias</button>
+      <button data-p="dedup">Duplicados</button>
+      <button data-p="revision">Boletines a revisar</button>
+      <button data-p="validacion">Validación</button>
+      <button id="salir" style="margin-left:auto">Salir</button>
+    </nav>
+
+    <div class="panel activo" id="p-estado">
+      <section class="kpis" id="k"></section>
+      <div class="fila">
+        <button class="btn" data-acc="inventariar">Revisar portal ahora</button>
+        <button class="btn" data-acc="lote">Procesar un lote</button>
+        <button class="btn sec" data-acc="reintentar_errores">Reintentar errores</button>
+        <button class="btn sec" data-acc="reextraer">Reextraer todo</button>
+      </div>
+      <p class="mini">La tarea programada corre cada 15 minutos: revisa el portal una vez al día y procesa lotes pendientes. «Reextraer» vuelve a aplicar reglas y colonias al texto guardado, sin descargar otra vez.</p>
+      <pre id="salida" class="oculto"></pre>
+      <div class="grid2">
+        <div class="tarjeta"><b>Ejecuciones recientes</b><div class="tabla-scroll" style="max-height:360px"><table><tbody id="ej"></tbody></table></div></div>
+        <div class="tarjeta"><b>Errores de descarga</b><div class="tabla-scroll" style="max-height:360px"><table><tbody id="errs"></tbody></table></div></div>
+      </div>
+      <div class="tarjeta"><b>Últimas solicitudes HTTP</b><div class="tabla-scroll" style="max-height:300px"><table><tbody id="sol"></tbody></table></div></div>
+    </div>
+
+    <div class="panel" id="p-colonias">
+      <div class="tarjeta">
+        <b>Cargar capa de colonias (GeoJSON en EPSG:4326)</b>
+        <p class="mini">Exporta la capa desde QGIS como GeoJSON con CRS EPSG:4326. El archivo se procesa en tu navegador y luego se sube. Reemplaza el catálogo actual y reextrae todos los boletines.</p>
+        <div class="fila"><label>Archivo <input type="file" id="c-arch" accept=".geojson,.json"></label></div>
+        <div class="fila" id="c-campos"></div>
+        <div class="fila"><label>Fuente <input id="c-fuente" placeholder="IMPLAN Hermosillo, 2024"></label><label>Versión <input id="c-version"></label>
+          <button class="btn" id="c-subir" disabled>Subir y reextraer</button></div>
+        <p class="mini" id="c-msg"></p>
+      </div>
+    </div>
+
+    <div class="panel" id="p-menciones">
+      <div class="fila"><label>Mostrar <select id="m-filtro">
+        <option value="pendiente">Pendientes</option><option value="sin_colonia">Sin colonia asignada</option>
+        <option value="sugerida">Con sugerencia difusa</option><option value="validado">Validadas</option><option value="rechazado">Rechazadas</option></select></label>
+        <button class="btn sec" id="m-recargar">Actualizar</button></div>
+      <div id="m-lista"></div>
+    </div>
+
+    <div class="panel" id="p-dedup"><p class="mini">Pares de eventos que cumplen solo uno de los dos criterios de fusión (misma colonia o texto similar).</p><div id="d-lista"></div></div>
+    <div class="panel" id="p-revision"><div id="r-lista"></div></div>
+
+    <div class="panel" id="p-validacion">
+      <div class="tarjeta"><b>Muestra estratificada para anotación manual</b>
+        <p class="mini">Lee cada boletín y registra los tipos de incidencia y las colonias afectadas correctas. Con eso se calculan precisión, exhaustividad y F1. La meta de diseño (precisión ≥ 0.90 en colonias) no es un resultado hasta que haya anotaciones.</p>
+        <div class="fila"><label>Tamaño <input type="number" id="v-n" value="60" min="5" max="200"></label><button class="btn" id="v-muestra">Agregar a la muestra</button><button class="btn sec" id="v-met">Calcular métricas</button></div>
+        <pre id="v-res" class="oculto"></pre></div>
+      <div id="v-lista"></div>
+    </div>
+  </section>
+</main>
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evento · Observatorio de Gestión Hídrica de Hermosillo</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/estilo.css">
+</head>
+<body>
+<header class="top"><h1>Ficha de evento</h1><p><a href="/" style="color:#b9cad8">← Volver al observatorio</a></p></header>
+<main>
+  <div id="ficha"><p>Cargando…</p></div>
+</main>
+<script type="module">
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const id = new URLSearchParams(location.search).get("id");
+const v = x => (x == null || x === "" ? '<span class="mini">no publicado</span>' : esc(x));
+fetch("/api/evento/" + encodeURIComponent(id)).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(f => {
+  const c = f.miembros.find(m => m.evento_id === f.evento_id) || f.miembros[0];
+  const estados = f.miembros.map(m => m.estado).filter(Boolean);
+  const unicos = arr => [...new Map(arr.map(x => [(x.colonia_id || x.mencion) + "|" + x.tipo_afectacion, x])).values()];
+  const afect = unicos(f.colonias.filter(x => x.tipo_afectacion === "afectada"));
+  const otras = unicos(f.colonias.filter(x => x.tipo_afectacion !== "afectada"));
+  document.title = `${f.evento_id} · Observatorio Hídrico`;
+  document.getElementById("ficha").innerHTML = `
+  <div class="tarjeta"><h2 style="margin:0 0 6px">${esc(f.evento_id)}</h2>
+    <p>${[...new Set(f.miembros.flatMap(m => m.tipo.split("|")))].map(t => `<span class="chip">${esc(t)}</span>`).join("")}</p>
+    <table><tbody>
+      <tr><td>Primer boletín</td><td>${v(c.fecha_publicacion?.slice(0, 10))}</td></tr>
+      <tr><td>Causa declarada</td><td>${v(f.miembros.map(m => m.causa).find(Boolean))}</td></tr>
+      <tr><td>Inicio / fin</td><td>${v(f.miembros.map(m => m.inicio).find(Boolean))} / ${v(f.miembros.map(m => m.fin).find(Boolean))}
+        ${f.miembros.some(m => m.fecha_derivada) ? '<span class="chip gris">fecha derivada del boletín</span>' : ""}</td></tr>
+      <tr><td>Duración (horas)</td><td>${v(f.miembros.map(m => m.duracion_horas).find(x => x != null))}</td></tr>
+      <tr><td>Población afectada</td><td>${v(f.miembros.map(m => m.poblacion_afectada && `${m.poblacion_afectada} ${m.unidad_poblacion}`).find(Boolean))}</td></tr>
+      <tr><td>Estados comunicados</td><td>${estados.length ? estados.map(e => `<span class="chip">${esc(e)}</span>`).join("") : '<span class="chip rojo">sin seguimiento documentado</span>'}</td></tr>
+      <tr><td>Colonias afectadas</td><td>${afect.map(x => `<span class="chip">${esc(x.nombre_oficial || x.mencion)}</span>${x.colonia_id ? "" : '<span class="mini"> (no localizada)</span>'}`).join("") || "–"}</td></tr>
+      <tr><td>Otras menciones</td><td>${otras.map(x => `<span class="chip gris">${esc(x.mencion)}: ${esc(x.tipo_afectacion)}</span>`).join("") || "–"}</td></tr>
+      <tr><td>Inversiones</td><td>${f.inversiones.map(i => `${Number(i.importe).toLocaleString("es-MX")} MXN (${esc(i.tipo_monto || "sin distinguir")})`).join("<br>") || "–"}</td></tr>
+    </tbody></table>
+    <p class="mini">Datos extraídos automáticamente; revisa las citas antes de usarlos.</p></div>
+  <div class="tarjeta"><b>Boletines que lo documentan</b><ul>${f.boletines.map(b => `<li>${esc(b.fecha_publicacion?.slice(0, 10))} · <a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.titulo || b.boletin_id)}</a>
+    · <a href="/original/${esc(b.boletin_id)}" target="_blank">copia archivada</a></li>`).join("")}</ul></div>
+  <div class="tarjeta"><b>Evidencias</b><div class="tabla-scroll"><table><thead><tr><th>Campo</th><th>Valor</th><th>Cita textual</th><th>Método</th><th>Conf.</th><th>Revisión</th></tr></thead><tbody>
+    ${f.evidencias.map(e => `<tr><td>${esc(e.campo)}</td><td>${esc(e.valor)}</td><td class="cita">${esc(e.cita_textual)}</td><td class="mini">${esc(e.metodo)}<br>${esc(e.justificacion)}</td><td>${esc(e.confianza)}</td><td>${esc(e.estado_revision)}</td></tr>`).join("")}
+  </tbody></table></div></div>`;
+}).catch(e => { document.getElementById("ficha").innerHTML = `<div class="aviso">No se encontró el evento (${esc(e)}).</div>`; });
+</script>
+</body>
+</html>
