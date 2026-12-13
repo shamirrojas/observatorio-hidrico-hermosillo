@@ -1,7 +1,7 @@
 // Fase 1-2 en el Worker: inventario (API WordPress + sitemap), descarga por lotes, HTML original en R2,
 // texto limpio con HTMLRewriter, extracción y georreferenciación por documento.
 import { ahoraISO, hashCorto, sha256, normalizar } from "./texto.js";
-import { extraerDocumento } from "./extraccion.js";
+import { extraerDocumento, componerTexto, cuerpoSinTitulo } from "./extraccion.js";
 import { cargarIndice, georreferenciar } from "./geo.js";
 import { deduplicar } from "./consolidar.js";
 
@@ -113,7 +113,7 @@ export async function inventariar(env) {
     for (const p of lote) {
       const bid = idBoletin(p.id, p.link), url = normUrl(p.link, base);
       urlsApi.add(url);
-      const titulo = (p.title?.rendered || "").replace(/<[^>]+>/g, "").replace(/&#8211;/g, "–").replace(/&#8220;|&#8221;/g, '"').replace(/&amp;/g, "&").replace(/&#\d+;/g, " ").trim();
+      const titulo = (p.title?.rendered || "").replace(/<[^>]+>/g, "").replace(/&#8211;/g, "–").replace(/&#8220;|&#8221;/g, '"').replace(/&amp;/g, "&").replace(/&#\d+;/g, " ").replace(/[\uFEFF\u200B-\u200D]/g, "").replace(/\s+/g, " ").trim();
       const categoria = (p.categories || []).map(c => cats[c] || String(c)).join("|");
       const prev = existentes.get(bid);
       if (!prev) {
@@ -225,13 +225,15 @@ export async function procesarLote(env, n = +(env.LOTE || 8)) {
         const ra = await http.get(`${env.BASE_URL.replace(/\/$/, "")}/wp-json/wp/v2/posts/${b.wp_id}?_fields=content`, "api_contenido");
         if (ra?.ok) texto = (await textoDesdeHTML(`<div class="entry-content">${(await ra.json()).content?.rendered || ""}</div>`)).texto;
       }
-      const hTexto = await sha256(texto.replace(/\s+/g, " ").trim());
+      const tituloLimpio = (b.titulo || d.titulo || "").replace(/[\uFEFF\u200B-\u200D]/g, "").trim() || null;
+      const hTexto = await sha256(texto.replace(/\s+/g, " ").trim());  // huella del cuerpo, sin título
+      texto = componerTexto(tituloLimpio, texto);
       const fecha = b.fecha_publicacion || (d.fecha ? d.fecha.slice(0, 19) : null);
       let alerta = null;
       if (b.fecha_publicacion && d.fecha && Math.abs(Date.parse(b.fecha_publicacion.slice(0, 19) + "Z") - Date.parse(d.fecha.slice(0, 19) + "Z")) > 86400000) alerta = `api=${b.fecha_publicacion} html=${d.fecha}`;
       const dup = texto ? await db.prepare("SELECT boletin_id FROM boletines WHERE hash=? AND boletin_id<>? AND duplicado_de IS NULL AND (fecha_publicacion < ? OR (fecha_publicacion = ? AND boletin_id < ?)) LIMIT 1")
         .bind(hTexto, b.boletin_id, fecha || "", fecha || "", b.boletin_id).first() : null;
-      const doc = { ...b, texto, titulo: b.titulo || d.titulo, fecha_publicacion: fecha };
+      const doc = { ...b, texto, titulo: tituloLimpio, fecha_publicacion: fecha };
       const stmts = [
         db.prepare(`UPDATE boletines SET titulo=?, autor=?, fecha_publicacion=?, fecha_consulta=?, texto=?, hash=?, hash_html=?, alerta_fecha=?,
           duplicado_de=?, r2_html=?, version=?, estado_proceso='extraido', error=?, intentos=intentos+1 WHERE boletin_id=?`)
@@ -303,6 +305,17 @@ export async function reextraerLote(env, n = +(env.LOTE || 8)) {
   const nuevos = [];
   for (const b of docs) {
     const stmts = [...borrarExtraccion(db, b.boletin_id), db.prepare("UPDATE boletines SET estado_proceso='extraido' WHERE boletin_id=?").bind(b.boletin_id)];
+    if (b.texto) {
+      const titulo = (b.titulo || "").replace(/[\uFEFF\u200B-\u200D]/g, "").trim() || null;
+      const nuevo = componerTexto(titulo, b.texto);
+      if (nuevo !== b.texto || titulo !== b.titulo) {
+        b.texto = nuevo; b.titulo = titulo;
+        b.hash = await sha256(cuerpoSinTitulo(titulo, nuevo).replace(/\s+/g, " ").trim());
+        stmts.push(db.prepare("UPDATE boletines SET texto=?, titulo=?, hash=? WHERE boletin_id=?").bind(nuevo, titulo, b.hash, b.boletin_id),
+          db.prepare("DELETE FROM boletines_fts WHERE boletin_id=?").bind(b.boletin_id),
+          db.prepare("INSERT INTO boletines_fts (boletin_id, titulo, texto) VALUES (?,?,?)").bind(b.boletin_id, titulo || "", nuevo));
+      }
+    }
     if (!b.duplicado_de && b.texto) {
       const ex = extraerDocumento(b);
       georreferenciar(ex, b, indice);

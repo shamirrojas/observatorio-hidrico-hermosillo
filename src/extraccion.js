@@ -9,14 +9,17 @@ const MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, jul
 // --- Vocabularios sobre texto normalizado (minúsculas, sin acentos) ---
 export const REGLAS_INCIDENCIA = {
   baja_presion: /baja(s)? (de |en la )?presion|poca presion|presion baja/,
-  fuga: /\bfugas?\b/,
+  fuga: /\bfugas?\b|derrame (del vital liquido|de agua potable|de agua)/,
   falla_electrica: /falla(s)? electrica|apagon|variacion(es)? de voltaje|corte de (energia|luz)|suministro (de energia )?electric|\bcfe\b/,
   averia: /\baveria|ruptura|rotura|se rompio|dano(s)? en (la|el) (linea|tuberia|equipo|bomba)|falla mecanica|falla en (el|la|los) (equipo|bomba|motor|transformador|tablero)|descompostura/,
   sequia: /\bsequia|estiaje|escasez de agua|bajo(s)? nivel(es)? (de|del) (la )?(presa|acuifero|pozo)|abatimiento/,
   calidad_agua: /calidad del agua|agua turbia|turbiedad|coloracion|potabilidad|arsenico|cloro residual|no apta para/,
 };
-const SUSPENSION = /suspension (temporal )?(del|de) (servicio|suministro)|sin (servicio|agua|suministro)|interrupcion (del|en el) (servicio|suministro)|corte (del|de) (servicio|agua|suministro)|se suspendera|suspendera el servicio|se vera(n)? afectad|quedara(n)? sin/;
+const SUSPENSION = /suspension (temporal )?(del|de) (servicio|suministro)|sin (servicio|agua|suministro)|falta de agua|desabasto|interrupcion (del|en el) (servicio|suministro)|corte (del|de) (servicio|agua|suministro)|se suspendera|suspendera el servicio|se vera(n)? afectad|quedara(n)? sin/;
 const PROGRAMADO = /programad|se realizaran trabajos|realizara trabajos|trabajos de (mantenimiento|conexion|interconexion)|por (los )?trabajos|para realizar/;
+const HIPOTETICO = /en caso de|cualquier\b|si se presenta|para evitar|evitar (fallas|fugas)|prevenir (fallas|fugas)/;
+// Lista antes de la palabra: "A, B y C, son las colonias que…" / "A y B, colonias afectadas"
+const LISTA_PREVIA = /,?\s+(?:son|fueron|seran|serán|serian|serían)\s+(?:las\s+)?colonias|,\s+colonias\s+(?:afectadas|que)/i;
 const DRENAJE = /drenaje|colector|alcantarillado|aguas negras|aguas residuales|red sanitaria/;
 const DRENAJE_FALLA = /brote|colaps|socavon|derrame|tapon|obstru|hundimiento|azolv|desbord/;
 
@@ -38,10 +41,10 @@ export const ESTADO_REGLAS = [
   ["anunciado", new RegExp(/realizara|iniciara|se llevara a cabo|anuncia|se suspendera|programad|proxim|/.source + FUTURO.source)],
 ];
 const CTX_NO_AFECTA = /oficina|modulo|sucursal|cajero|acudir|acuda|ubicad|sede|domicilio|instalaciones de|kiosco|caja(s)? de cobro/;
-const CTX_AFECTA = /sin (el )?(servicio|agua)|baja presion|afectad|suspension|suspend|corte|restablec|fuga|interrupcion|se vera/;
+const CTX_AFECTA = /verse afectad|pueden verse|sin (el )?(servicio|agua)|baja presion|afectad|suspension|suspend|corte|restablec|fuga|interrupcion|se vera/;
 const CTX_OBRA = /obra|rehabilita|construccion|beneficia|introduccion|sustitucion|perforacion/;
 
-const CAUSA = /(debido a|a causa de|por motivo de|derivado de|ocasionad[ao]s? por|provocad[ao]s? por|originad[ao]s? por|como consecuencia de)\s+([^.;\n]{5,200})/i;
+const CAUSA = /(debido a|a causa de|por motivo de|derivado de|ocasionad[ao]s? por|provocad[ao]s? por|originad[ao]s? por|como consecuencia de)\s+((?:[^.;\n]|\.(?=\d)){5,200})/i;
 const TRIGGER_COLONIA = /\b(colonias?|fraccionamientos?|fracc\.|col\.|residenciales?|privadas?|sectores?|barrios?|ejidos?)\s+([A-ZÁÉÍÓÚÑ0-9"“][^.;:\n()]{1,300})/gi;
 const TIPO_INFRA_RX = /\b(pozos?|tanques?|rebombeos?|subcolector(?:es)?|colector(?:es)?|acueductos?|planta potabilizadora|planta de tratamiento|ptar|l[ií]nea de conducci[oó]n|presa|c[aá]rcamo|bombas?)\s+/gi;
 const TIPO_INFRA = [["pozo", "pozo"], ["tanque", "tanque"], ["rebombeo", "rebombeo"], ["subcolector", "colector"],
@@ -52,26 +55,50 @@ const MONTO = /\$\s?(\d[\d.,]*)\s*(millones|mdp|mil(?!lones))?|(\d[\d.,]*)\s*(mi
 const POBLACION = /(\d[\d,.]*)\s+(usuarios|habitantes|familias|viviendas|tomas|hogares|personas)/i;
 const FECHA = /\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(\d{4}))?/i;
 const RANGO_HORA = /(?:de\s+(?:las\s+)?|entre\s+(?:las\s+)?)(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?|horas|hrs\.?)?\s+(?:a|y|hasta)\s+(?:las\s+)?(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?|horas|hrs\.?)?/i;
-const DURACION = /(?:durante|por espacio de|por un lapso de|aproximadamente)\s+(\d{1,3})\s+horas/i;
+const DURACION = /(?:durante|por espacio de|por un lapso de|aproximadamente|aproximado de|alrededor de)\s+(\d{1,3})\s+(?:horas|hrs\.?)/i;
 const RELATIVOS = [["pasado manana", 2], ["este dia", 0], ["hoy", 0], ["manana", 1], ["ayer", -1]];
 const CONECTORES = new Set(["de", "del", "la", "las", "los", "el", "y", "e"]);
+// Abreviaturas tras las que un punto no termina la frase
+const ABREVIATURAS = new Set(["no", "núm", "num", "blvd", "bvd", "av", "ave", "col", "fracc", "sr", "sra", "lic", "ing", "arq", "dr", "dra", "prof", "c", "aprox", "hrs", "hr", "mts", "m", "km", "lts", "gral", "prol", "esq", "cd", "edo", "tel", "ext", "ma", "sta", "sto", "pte", "nte", "ote", "mtro", "mtra"]);
 
 // --- Utilidades ---
 export function frases(texto) {
+  // Corta en [.!?]+ seguido de espacio o fin, salvo tras abreviaturas (No., Blvd., Av.) o iniciales
   const out = [];
-  const rx = /(?:[^\n.!?]|[.!?](?=[^\s.!?]))+(?:[.!?]+|$)/g;
+  const empuja = (a, z) => {
+    const raw = texto.slice(a, z), t = raw.trim();
+    if (!t) return;
+    const ini = a + (raw.length - raw.trimStart().length);
+    out.push({ texto: t, ini, fin: ini + t.length, norm: normalizar(t) });
+  };
+  let inicio = 0;
+  const rx = /[.!?]+(?=\s|$)|\n/g;
   let m;
   while ((m = rx.exec(texto))) {
-    const s = m[0];
-    if (!s.length) { rx.lastIndex++; continue; }
-    const t = s.trim();
-    if (t) {
-      const lead = s.length - s.trimStart().length;
-      const ini = m.index + lead;
-      out.push({ texto: t, ini, fin: ini + t.length, norm: normalizar(t) });
-    }
+    if (m[0] !== "\n") {
+      const previa = (/([A-Za-zÁÉÍÓÚÑáéíóúñ]+)$/.exec(texto.slice(inicio, m.index)) || [])[1] || "";
+      if (m[0] === "." && (ABREVIATURAS.has(previa.toLowerCase()) || (previa.length === 1 && previa === previa.toUpperCase()))) continue;
+      empuja(inicio, m.index + m[0].length);
+    } else empuja(inicio, m.index);
+    inicio = m.index + m[0].length;
   }
+  empuja(inicio, texto.length);
   return out;
+}
+
+/** Texto que se guarda y analiza: título (h1 del HTML) + cuerpo, sin repetir el título si el cuerpo ya lo trae. */
+export function componerTexto(titulo, cuerpo) {
+  const t = (titulo || "").replace(/[\uFEFF\u200B-\u200D]/g, "").replace(/\s+/g, " ").trim();
+  const c = (cuerpo || "").replace(/[\uFEFF\u200B-\u200D]/g, "");
+  if (!t) return c;
+  if (normalizar(c).startsWith(normalizar(t).slice(0, 60))) return c;
+  return t + "\n\n" + c;
+}
+
+/** Cuerpo sin el título antepuesto (para detectar duplicados exactos aunque cambie el título). */
+export function cuerpoSinTitulo(titulo, texto) {
+  const t = (titulo || "").replace(/[\uFEFF\u200B-\u200D]/g, "").replace(/\s+/g, " ").trim();
+  return t && texto.startsWith(t + "\n\n") ? texto.slice(t.length + 2) : texto;
 }
 
 export function numMx(s) {
@@ -95,6 +122,18 @@ const pad = n => String(n).padStart(2, "0");
 const isoFecha = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 const isoFechaHora = d => `${isoFecha(d)}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:00`;
 const dias = (a, b) => Math.round((a - b) / 86400000);
+
+/** Primera fecha del texto que no sea el encabezado de lugar y fecha del boletín. */
+export function primeraFecha(t) {
+  const rx = new RegExp(FECHA.source, "gi");
+  let m;
+  while ((m = rx.exec(t))) {
+    const antes = t.slice(Math.max(0, m.index - 25), m.index), despues = t.slice(m.index + m[0].length, m.index + m[0].length + 3);
+    if (/sonora,?\s+(a\s+)?$/i.test(antes) || /^\s*\.?-/.test(despues)) continue;
+    return m;
+  }
+  return null;
+}
 
 export function resolverFecha(m, pub) {
   const d = +m[1], mes = MESES[normalizar(m[2])];
@@ -135,9 +174,11 @@ function nombreInfra(resto) {
     const m = rx.exec(resto);
     if (!m) break;
     const w = m[0].replace(/^["“”]+|["“”]+$/g, "");
-    const esNombre = w && (w[0] !== w[0].toLowerCase() || /\d/.test(w[0]));
+    if (/^\d+(\.\d+)?\s*(["”″'’]|pulg|mm|cm|m$|metros|km)/i.test(m[0]) || /^\d+["”″]/.test(m[0])) break;
+    const esConector = CONECTORES.has(w.toLowerCase());
+    const esNombre = w && !esConector && (w[0] !== w[0].toLowerCase() || /\d/.test(w[0]));
     if (esNombre) { cuenta++; fin = m.index + m[0].length; }
-    else if (!(cuenta > 0 && CONECTORES.has(w.toLowerCase()))) break;
+    else if (!(cuenta > 0 && esConector)) break;
     pos = m.index + m[0].length;
     const sp = /^\s+/.exec(resto.slice(pos));
     if (!sp) break;
@@ -166,20 +207,22 @@ export function extraerDocumento(b) {
   };
   const rel = (o, p, d, e) => out.relaciones.push({ entidad_origen: o, predicado: p, entidad_destino: d, evidencia_id: e, boletin_id: bid });
 
-  const clasificar = (reglas, extra) => {
+  const clasificar = (reglas, extra, lista = frs) => {
     const enc = {};
-    for (const fr of frs) {
+    for (const fr of lista) {
       for (const [cat, rx] of Object.entries(reglas)) if (!(cat in enc) && rx.test(fr.norm)) enc[cat] = fr;
       if (extra) for (const [cat, f2] of Object.entries(extra(fr))) if (!(cat in enc)) enc[cat] = f2;
     }
     return enc;
   };
+  const frsReales = frs.filter(fr => !HIPOTETICO.test(fr.norm));
   const inc = clasificar(REGLAS_INCIDENCIA, fr => {
     const r = {};
     if (SUSPENSION.test(fr.norm)) r[PROGRAMADO.test(normDoc) ? "corte_programado" : "corte_imprevisto"] = fr;
     if (DRENAJE.test(fr.norm) && DRENAJE_FALLA.test(fr.norm)) r.drenaje_colectores = fr;
     return r;
-  });
+  }, frsReales);
+  for (const cat of Object.keys(REGLAS_INCIDENCIA)) if (inc[cat] && HIPOTETICO.test(inc[cat].norm)) delete inc[cat];
   const acc = clasificar(REGLAS_ACCION);
 
   let est = null, frEst = null;
@@ -206,7 +249,7 @@ export function extraerDocumento(b) {
         const restab = RESTABLECIDO.test(fr.norm);
         if (!(SUSPENSION.test(fr.norm) || restab || fr.norm.includes("horario"))) continue;
         let fecha = null, derivada = false, origen = null;
-        const m = FECHA.exec(fr.texto);
+        const m = primeraFecha(fr.texto);
         if (m) { [fecha, derivada] = resolverFecha(m, pub); origen = "fecha_explicita" + (derivada ? "_anio_derivado" : ""); }
         else for (const [k, delta] of RELATIVOS) if (new RegExp(`\\b${k}\\b`).test(fr.norm)) {
           fecha = new Date(pub.getTime() + delta * 86400000); derivada = true; origen = `relativa:${k}`; break;
@@ -233,9 +276,28 @@ export function extraerDocumento(b) {
         }
       }
     }
+    if (pub && f.duracion_horas === null) {
+      const frInc = new Set(Object.values(inc));
+      for (const fr of frs) {
+        if (!frInc.has(fr) && !/se presento|se tuvo|se registro|ocurrio|se suscito|colaps|falla|fuga/.test(fr.norm)) continue;
+        if (RESTABLECIDO.test(fr.norm) || /conclu|termin/.test(fr.norm)) continue;
+        const m = primeraFecha(fr.texto);
+        if (!m) continue;
+        const [fe, der] = resolverFecha(m, pub);
+        if (fe && fe <= pub && (f.inicio === null || isoFecha(fe) < f.inicio.slice(0, 10))) {
+          f.inicio = isoFecha(fe); f.fecha_derivada = der ? 1 : 0;
+          evid(eid, "fecha", "inicio", f.inicio, fr, "regla:fecha_incidencia", "fecha explícita en la frase que describe la incidencia" + (der ? "; año derivado" : ""), der ? 0.6 : 0.7);
+          break;
+        }
+      }
+    }
+    if (f.inicio && f.fin && f.duracion_horas === null && f.inicio.length === 10 && f.fin.length === 10 && f.fin >= f.inicio) {
+      // Solo fechas (sin hora): la duración se reporta en días completos como cota, no se inventan horas
+      evid(eid, "fecha", "intervalo_dias", `${(Date.parse(f.fin) - Date.parse(f.inicio)) / 86400000}`, null, "regla:intervalo_fechas", "inicio y fin sin hora: duracion_horas queda NULL", 0.5);
+    }
     if (f.duracion_horas === null) for (const fr of frs) {
       const m = DURACION.exec(fr.texto);
-      if (m) { f.duracion_horas = +m[1]; evid(eid, "fecha", "duracion_horas", m[1], fr, "regla:duracion_declarada", "duración expresada en el texto, no calculada", 0.7); break; }
+      if (m) { f.duracion_horas = +m[1]; evid(eid, "fecha", "duracion_horas", m[1], fr, "regla:duracion_declarada", "duración expresada en el texto (puede ser estimada), no calculada", 0.7); break; }
     }
     let pob = null, unidad = null;
     for (const fr of frs) {
@@ -266,7 +328,7 @@ export function extraerDocumento(b) {
     for (const [cat, fr] of Object.entries(acc)) evid(aid, "accion", "tipo", cat, fr, `regla:${cat}`, "coincidencia de vocabulario", 0.7);
     if (pub) for (const fr of frs) {
       if (!/conclu|termin|realizo|ejecut/.test(fr.norm)) continue;
-      const m = FECHA.exec(fr.texto);
+      const m = primeraFecha(fr.texto);
       if (m) {
         const [fe, der] = resolverFecha(m, pub);
         if (fe) { a.fecha_ejecucion = isoFecha(fe); evid(aid, "fecha", "fecha_ejecucion", a.fecha_ejecucion, fr, "regla:fecha_ejecucion", der ? "año derivado" : "fecha explícita", 0.6); break; }
@@ -358,6 +420,33 @@ export function extraerDocumento(b) {
       }
     }
   }
+  for (const fr of frs) {
+    const m = LISTA_PREVIA.exec(fr.texto);
+    if (!m) continue;
+    const antes = fr.texto.slice(0, m.index);
+    const partes = antes.split(/,\s*|\s+y\s+|\s+e\s+/);
+    const nombres = [];
+    for (let k = partes.length - 1; k >= 0; k--) {  // desde el final, mientras sean nombres propios
+      const p = partes[k].replace(/^[\s"“”]+|[\s"“”]+$/g, "");
+      if (!p || p.split(" ").length > 6 || !/^[A-ZÁÉÍÓÚÑ0-9]/.test(p)) break;
+      nombres.unshift(p);
+    }
+    let pos = fr.ini + (antes.length - antes.trimStart().length);
+    for (const p of nombres) {
+      const off = texto.indexOf(p, pos);
+      if (off < 0 || off > fr.fin) continue;
+      pos = off + p.length;
+      const ctx = fr.norm;
+      const rol = eid && CTX_AFECTA.test(ctx) ? "afectada" : CTX_OBRA.test(ctx) ? "beneficiada_obra" : eid ? "afectada" : "referencia_no_afectacion";
+      const conf = rol === "afectada" && CTX_AFECTA.test(ctx) ? 0.75 : 0.5;
+      const ent = destino || bid;
+      const e = evid(ent, "colonia_mencion", "mencion", p, fr, "regla:mencion_colonia_lista_previa", "lista antes de 'colonias'; rol por contexto de la frase", conf, off, off + p.length);
+      out.evento_colonia.push({ evento_id: ent, colonia_id: null, mencion: p, tipo_afectacion: rol, confianza: conf,
+        metodo_geocodificacion: "no_localizada", nivel_geo: "no_localizado", evidencia_id: e, boletin_id: bid, sugerencia_colonia_id: null, similitud: null });
+    }
+  }
+  const vistosEC = new Set();
+  out.evento_colonia = out.evento_colonia.filter(c => { const k = `${c.evento_id}|${c.mencion}|${c.tipo_afectacion}`; if (vistosEC.has(k)) return false; vistosEC.add(k); return true; });
   const afectadas = new Set(out.evento_colonia.filter(c => c.tipo_afectacion === "afectada").map(c => c.mencion));
   if (eid && afectadas.size > 1 && Object.keys(inc).length > 1) out.revision.push({ boletin_id: bid, motivo: "posibles varios eventos en un boletín (varias colonias y tipos)" });
   if (!Object.keys(inc).length && !Object.keys(acc).length) out.revision.push({ boletin_id: bid, motivo: "sin clasificación por reglas" });
