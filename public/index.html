@@ -22,6 +22,7 @@
     <button data-p="tendencia">Tendencia</button>
     <button data-p="eventos">Eventos</button>
     <button data-p="buscar">Buscar en boletines</button>
+    <button data-p="indicadores">Indicadores</button>
     <button data-p="teoria">Marco teórico</button>
     <button data-p="datos">Datos y método</button>
   </nav>
@@ -131,6 +132,113 @@
     <p class="mini">Sin resultados significa que ningún boletín lo menciona. No significa que no haya ocurrido.</p>
   </section>
 
+
+  <section class="panel" id="p-indicadores">
+    <div class="tarjeta destacado"><h2>Indicadores explicados</h2>
+      <p>Cada indicador responde una pregunta distinta sobre el agua en tu colonia. Elige uno para ver qué significa, un ejemplo, cómo se calcula, de dónde salen los datos y en qué fijarte antes de usarlo.</p></div>
+    <nav class="subtabs" id="subtabs"><button data-sub="frecuencia" class="activo">Eventos comunicados</button><button data-sub="tasa">Eventos por 1,000 habitantes</button><button data-sub="recurrencia">Recurrencia</button><button data-sub="horas">Horas de afectación documentadas</button><button data-sub="respuesta">Respuesta documentada</button><button data-sub="vulnerabilidad">Vulnerabilidad socioeconómica</button><button data-sub="deficit">Déficit de infraestructura</button><button data-sub="ivht">Índice de Vulnerabilidad Hídrica Territorial</button><button data-sub="lisa">Conglomerados</button></nav>
+    <div class="tarjeta">
+      <div class="subpanel activo" id="sub-frecuencia">
+        <h3>Eventos comunicados</h3>
+        <p class="pregunta">¿Cuántas veces se avisó de un problema de agua en esta colonia?</p>
+        <h4>En palabras sencillas</h4><p>Es el número de problemas distintos (cortes, fugas, baja presión, fallas eléctricas, colapsos de drenaje) que Agua de Hermosillo comunicó para la colonia en el periodo que elijas.</p>
+        <h4>Ejemplo</h4><p>Supón que en marzo el organismo publica un aviso: «mañana se suspenderá el servicio en la colonia X por trabajos en un pozo». Al día siguiente publica otro: «quedó restablecido el servicio en la colonia X». Son dos boletines, pero <b>un solo evento</b>. En agosto hay una fuga que deja sin agua a la misma colonia: segundo evento. La colonia X suma <b>2 eventos comunicados</b> en el año.</p>
+        <h4>Cómo se calcula</h4><ol><li>Se buscan en cada boletín las colonias señaladas como afectadas.</li><li>Los boletines que hablan del mismo problema (aviso, seguimiento, restablecimiento) se unen en un solo evento.</li><li>Se cuentan los eventos distintos de cada colonia en el periodo y tipo elegidos.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Boletines de Agua de Hermosillo (2019 a la fecha).</p>
+        <h4>Para qué sirve</h4><p>Ver de un vistazo qué colonias aparecen más en los avisos y decidir dónde conviene revisar con más detalle.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>Un 0 significa que no se publicó ningún aviso sobre esa colonia, no que no haya tenido problemas.</li><li>Las colonias grandes tienden a sumar más eventos porque tienen más calles y tuberías. Para comparar colonias de distinto tamaño usa la tasa por 1,000 habitantes.</li></ul>
+        <p><a href="#" class="ver-mapa" data-ind="frecuencia">Ver este indicador en el mapa →</a></p>
+      </div>
+      <div class="subpanel" id="sub-tasa">
+        <h3>Eventos por 1,000 habitantes</h3>
+        <p class="pregunta">Tomando en cuenta cuánta gente vive ahí, ¿qué tan afectada está esta colonia?</p>
+        <h4>En palabras sencillas</h4><p>Es el número de eventos comunicados ajustado por la población. Permite comparar una colonia de 20,000 habitantes con una de 500 sin que la grande salga siempre más afectada solo por su tamaño.</p>
+        <h4>Ejemplo</h4><p>Altares tiene 21,207 habitantes. Si tuviera 4 eventos, su tasa sería 4 ÷ 21,207 × 1,000 = <b>0.19</b>. Una colonia de 700 habitantes con 2 eventos tendría 2 ÷ 700 × 1,000 = <b>2.86</b>. Aunque Altares tiene más eventos, la colonia pequeña está proporcionalmente más afectada.</p>
+        <h4>Cómo se calcula</h4><ol><li>Se toma el número de eventos comunicados de la colonia.</li><li>Se divide entre su población.</li><li>Se multiplica por 1,000.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Eventos: boletines. Población: Censo de Población y Vivienda 2020 del INEGI, sumando las manzanas que caen dentro de cada colonia.</p>
+        <h4>Para qué sirve</h4><p>Comparar colonias de distinto tamaño y encontrar colonias pequeñas muy afectadas que el conteo simple no deja ver.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>En colonias con muy poca gente (menos de 50 habitantes) un solo evento produce tasas enormes. No las interpretes solas.</li><li>Las colonias sin población (parques industriales, zonas en construcción en 2020) aparecen sin información.</li><li>La población es de 2020; las colonias que crecieron después tendrán tasas algo infladas.</li></ul>
+        <p><a href="#" class="ver-mapa" data-ind="tasa_x1000">Ver este indicador en el mapa →</a></p>
+      </div>
+      <div class="subpanel" id="sub-recurrencia">
+        <h3>Recurrencia</h3>
+        <p class="pregunta">¿El problema en esta colonia es algo aislado o se repite mes tras mes?</p>
+        <h4>En palabras sencillas</h4><p>Es la proporción de meses en los que la colonia tuvo al menos un evento comunicado. Distingue entre una colonia con un problema grande y puntual y otra con fallas que vuelven una y otra vez.</p>
+        <h4>Ejemplo</h4><p>Si en el periodo hay 60 meses con boletines publicados y la colonia tuvo eventos en 6 de ellos, su recurrencia es 6 ÷ 60 = <b>0.10</b>: uno de cada diez meses. Otra colonia con 6 eventos, todos en el mismo mes, tendría recurrencia de 1 ÷ 60 = <b>0.017</b>. Mismo número de eventos, situaciones muy distintas.</p>
+        <h4>Cómo se calcula</h4><ol><li>Se cuentan los meses distintos en que la colonia tuvo algún evento.</li><li>Se cuentan los meses en que el organismo publicó al menos un boletín.</li><li>Se divide el primero entre el segundo. El resultado va de 0 a 1.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Boletines de Agua de Hermosillo.</p>
+        <h4>Para qué sirve</h4><p>Identificar fallas crónicas, que suelen apuntar a problemas de fondo en la red, la presión o la infraestructura de la zona.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>En años con pocos boletines (2022 a 2024) hay menos oportunidades de registrar eventos y la recurrencia puede salir más baja de lo real.</li><li>Se parece mucho a la frecuencia; por eso no conviene sumarlas sin cuidado.</li></ul>
+        <p><a href="#" class="ver-mapa" data-ind="recurrencia">Ver este indicador en el mapa →</a></p>
+      </div>
+      <div class="subpanel" id="sub-horas">
+        <h3>Horas de afectación documentadas</h3>
+        <p class="pregunta">¿Cuánto tiempo estuvo la colonia sin servicio, según lo que dicen los boletines?</p>
+        <h4>En palabras sencillas</h4><p>Es la suma de las duraciones que los boletines reportan para los eventos de la colonia. No aparece como capa propia en el mapa, pero es una de las cinco piezas del IVHT y se ve en la ficha de cada colonia.</p>
+        <h4>Ejemplo</h4><p>Un boletín dice: «se suspenderá el servicio de las 8:00 a las 18:00 horas». Esa afectación cuenta <b>10 horas</b>. Otro dice «la reparación tomará aproximadamente 6 horas»: suma <b>6 horas</b> más. Si un tercer boletín solo dice «hay una fuga» sin indicar duración, ese evento <b>no suma horas</b>.</p>
+        <h4>Cómo se calcula</h4><ol><li>Se leen las horas de inicio y fin, o la duración que el boletín declara.</li><li>Se suman las horas de todos los eventos de la colonia.</li><li>Junto a la suma se reporta la cobertura: qué parte de los eventos traía duración.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Boletines de Agua de Hermosillo.</p>
+        <h4>Para qué sirve</h4><p>Medir la intensidad de la afectación, no solo cuántas veces ocurrió.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>Muchos boletines no dicen cuánto duró el problema. Una colonia puede tener pocas horas documentadas solo porque sus avisos fueron incompletos.</li><li>Las duraciones anunciadas («aproximadamente 6 horas») son estimaciones del organismo, no mediciones.</li></ul>
+        <p class="mini">Este dato no tiene capa propia en el mapa; forma parte del IVHT y aparece en la ficha de cada colonia.</p>
+      </div>
+      <div class="subpanel" id="sub-respuesta">
+        <h3>Respuesta documentada</h3>
+        <p class="pregunta">Cuando hubo un problema, ¿el organismo avisó después que ya se había resuelto?</p>
+        <h4>En palabras sencillas</h4><p>Es el porcentaje de eventos de la colonia para los que se publicó un boletín de cierre (servicio restablecido u obra concluida).</p>
+        <h4>Ejemplo</h4><p>Una colonia tuvo 4 eventos. En 3 de ellos el organismo publicó después «quedó restablecido el servicio». En el cuarto solo hubo el aviso inicial. Su respuesta documentada es 3 ÷ 4 × 100 = <b>75 %</b>.</p>
+        <h4>Cómo se calcula</h4><ol><li>Se cuentan los eventos de la colonia.</li><li>Se cuentan cuántos tienen un boletín que comunica restablecimiento o conclusión.</li><li>Se divide y se multiplica por 100.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Boletines de Agua de Hermosillo.</p>
+        <h4>Para qué sirve</h4><p>Evaluar la transparencia y el seguimiento de la comunicación institucional, y comparar si algunas zonas reciben menos información de cierre que otras.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>Mide si se <b>comunicó</b> la solución, no si el problema se resolvió. Muchos problemas se resuelven sin que se publique nada.</li><li>Las colonias sin eventos aparecen sin información, porque no hay nada que medir.</li></ul>
+        <p><a href="#" class="ver-mapa" data-ind="respuesta_documentada_pct">Ver este indicador en el mapa →</a></p>
+      </div>
+      <div class="subpanel" id="sub-vulnerabilidad">
+        <h3>Vulnerabilidad socioeconómica</h3>
+        <p class="pregunta">Si se va el agua, ¿qué tan difícil le resulta a la gente de esta colonia enfrentarlo?</p>
+        <h4>En palabras sencillas</h4><p>Combina dos datos del censo que reflejan los recursos de la población: cuánta gente no tiene servicios de salud y qué tan pocos años de escuela tiene en promedio. No aparece como capa propia en el mapa; es una de las cinco piezas del IVHT.</p>
+        <h4>Ejemplo</h4><table><thead><tr><th></th><th>Hacienda los Alcatraces</th><th>Las Provincias</th></tr></thead><tbody><tr><td>Personas sin afiliación a servicios de salud</td><td>43 %</td><td>9 %</td></tr><tr><td>Escolaridad promedio (15 años y más)</td><td>8.3 años (secundaria sin terminar)</td><td>15.8 años (licenciatura)</td></tr><tr><td><b>Vulnerabilidad socioeconómica</b></td><td><b>0.62</b> (de las más altas)</td><td><b>0.08</b> (de las más bajas)</td></tr></tbody></table><p>El mismo corte de agua no pesa igual en las dos colonias. En Las Provincias la gente tiene más recursos para almacenar agua, comprar garrafones o atenderse si se enferma.</p>
+        <h4>Cómo se calcula</h4><ol><li><b>Sin afiliación a salud:</b> porcentaje de personas que no están inscritas en IMSS, ISSSTE ni otra institución de salud. Es una señal de empleo informal e ingresos bajos.</li><li><b>Rezago escolar:</b> cuántos años de escuela le faltan a la colonia respecto a la colonia con mayor escolaridad de la ciudad (16.4 años).</li><li>Cada dato se pasa a una escala de 0 a 1, donde 0 es la mejor situación de Hermosillo y 1 la peor. En Hacienda los Alcatraces: 43 % sin afiliación equivale a 0.49 y el rezago escolar a 0.76.</li><li>Se promedian los dos: (0.49 + 0.76) ÷ 2 = <b>0.62</b>.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Censo de Población y Vivienda 2020 del INEGI. Los datos se toman por AGEB (grupos de manzanas) y se asignan a cada colonia según la población de sus manzanas.</p>
+        <h4>Para qué sirve</h4><p>Saber dónde la falta de agua golpea más fuerte, porque la población tiene menos recursos para enfrentarla.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>Es una medida relativa: compara colonias de Hermosillo entre sí.</li><li>Para proteger la confidencialidad, el INEGI oculta algunos datos en zonas con pocas viviendas; ahí la medida queda sin información.</li><li>Los extremos de la escala los fijan colonias muy pequeñas, lo que puede comprimir las diferencias entre las demás.</li></ul>
+        <p class="mini">Este dato no tiene capa propia en el mapa; forma parte del IVHT y aparece en la ficha de cada colonia.</p>
+      </div>
+      <div class="subpanel" id="sub-deficit">
+        <h3>Déficit de infraestructura</h3>
+        <p class="pregunta">¿Las viviendas de esta colonia tienen la tubería de agua dentro de la casa?</p>
+        <h4>En palabras sencillas</h4><p>Es el porcentaje de viviendas donde el agua entubada no llega al interior: llega solo al patio o al terreno, o no llega. No aparece como capa propia en el mapa; es una de las cinco piezas del IVHT.</p>
+        <h4>Ejemplo</h4><p>En Hacienda los Alcatraces, el 13.5 % de las viviendas no tiene el agua dentro de la casa. Es la cifra más alta de la ciudad. En Altares, Palo Verde, Solidaridad y la gran mayoría de las colonias la cifra es 0 %.</p>
+        <h4>Cómo se calcula</h4><ol><li>Se toma el número de viviendas habitadas de la colonia.</li><li>Se resta el número de viviendas con agua entubada dentro.</li><li>Se divide entre el total de viviendas.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Censo de Población y Vivienda 2020 del INEGI.</p>
+        <h4>Para qué sirve</h4><p>Detectar zonas donde las viviendas ni siquiera están conectadas por dentro, y que por eso dependen más de acarrear o almacenar agua.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>En Hermosillo casi todas las viviendas tienen el agua dentro, así que esta medida casi no distingue unas colonias de otras. El problema de la ciudad es que el agua no llegue de forma continua, y eso el censo no lo mide.</li><li>Por esa razón, su peso en el IVHT (10 %) tiene un efecto mínimo.</li></ul>
+        <p class="mini">Este dato no tiene capa propia en el mapa; forma parte del IVHT y aparece en la ficha de cada colonia.</p>
+      </div>
+      <div class="subpanel" id="sub-ivht">
+        <h3>Índice de Vulnerabilidad Hídrica Territorial (IVHT)</h3>
+        <p class="pregunta">¿En qué colonias coinciden muchos problemas de agua con una población más vulnerable?</p>
+        <h4>En palabras sencillas</h4><p>Es un puntaje de 0 a 100 que junta cinco piezas: tres sobre los problemas del servicio (eventos, horas y recurrencia, tomadas de los boletines) y dos sobre la población y la vivienda (vulnerabilidad socioeconómica y déficit de infraestructura, tomadas del censo). Un puntaje alto indica que la colonia sufre más eventos y su gente tiene menos recursos para enfrentarlos.</p>
+        <h4>Ejemplo</h4><p>Dos colonias tienen la misma cantidad de eventos comunicados. Una es Las Provincias (vulnerabilidad 0.08) y la otra Hacienda los Alcatraces (0.62). Con todo lo demás igual, la segunda obtiene un IVHT más alto: los mismos cortes afectan a una población con menos recursos.</p>
+        <h4>Cómo se calcula</h4><ol><li>Cada una de las cinco piezas se pasa a una escala de 0 a 1 comparando las colonias de la ciudad.</li><li>Cada pieza se multiplica por su peso: eventos 30 %, horas 25 %, vulnerabilidad socioeconómica 20 %, recurrencia 15 % y déficit de infraestructura 10 %.</li><li>Se suman los cinco resultados y se multiplica por 100.</li><li>Si a la colonia le falta alguna pieza, el índice no se calcula.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Boletines de Agua de Hermosillo y Censo 2020 del INEGI. <b>Los pesos</b> provienen de la especificación del proyecto (Especificación v1.0, 2026), que los presenta como una propuesta inicial no validada. No salen de la literatura ni de un ejercicio con especialistas.</p>
+        <h4>Para qué sirve</h4><p>Ordenar colonias para priorizar atención, inversión o trabajo de campo donde coinciden los problemas del servicio y la vulnerabilidad de la población.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>Si se cambian los pesos, cambia el orden de las colonias. Falta validarlos con especialistas (Delphi o AHP) y probar qué tanto cambian los resultados.</li><li>Eventos y recurrencia miden cosas parecidas y juntas pesan 45 %: el índice depende sobre todo de los boletines.</li><li>Es una herramienta para explorar, no un diagnóstico oficial.</li></ul>
+        <p><a href="#" class="ver-mapa" data-ind="ivht">Ver este indicador en el mapa →</a></p>
+      </div>
+      <div class="subpanel" id="sub-lisa">
+        <h3>Conglomerados (LISA)</h3>
+        <p class="pregunta">¿Los problemas se concentran en alguna zona de la ciudad o están repartidos?</p>
+        <h4>En palabras sencillas</h4><p>Busca grupos de colonias vecinas con valores parecidos, altos o bajos, más de lo que se esperaría por casualidad. Se calcula sobre el indicador que tengas elegido al pulsar «Calcular» en el mapa.</p>
+        <h4>Ejemplo</h4><p>Si varias colonias contiguas del poniente tienen muchos eventos, el mapa las marca como un foco <b>alto-alto</b>. Eso sugiere una causa común (un pozo, un tanque, un sector de la red) que conviene investigar. Si una colonia con muchos eventos está rodeada de colonias sin problemas, se marca como <b>alto-bajo</b>: es un caso atípico.</p>
+        <h4>Cómo se calcula</h4><ol><li>Para cada colonia se identifican sus vecinas: las que comparten límite o esquina.</li><li>Se compara el valor de la colonia con el promedio de sus vecinas.</li><li>Se revuelven los valores al azar 999 veces para ver si el patrón observado podría ser casualidad.</li><li>Se aplica una corrección para no declarar como significativos patrones que salen por azar al revisar cientos de colonias.</li></ol>
+        <h4>De dónde salen los datos</h4><p>Cálculo estadístico sobre el indicador elegido (Anselin, 1995). Se hace en tu navegador.</p>
+        <h4>Para qué sirve</h4><p>Ver si los problemas forman zonas, lo que orienta la búsqueda de causas comunes en la infraestructura, y comunicar en un solo mapa dónde están los focos.</p>
+        <h4>Ten cuidado con</h4><ul class="cuidado"><li>Muestra agrupamientos, no causas.</li><li>Con pocos eventos (por ejemplo, al filtrar un solo año) lo normal es que no aparezcan conglomerados significativos.</li><li>Colonias sin vecinos (aisladas) o sin dato quedan fuera del cálculo.</li></ul>
+        <p><a href="#" class="ver-mapa" data-ind="lisa">Ver este indicador en el mapa →</a></p>
+      </div>
+    </div>
+  </section>
 
   <section class="panel" id="p-teoria">
     <div class="tarjeta destacado">

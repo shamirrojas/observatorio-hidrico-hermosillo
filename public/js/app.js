@@ -44,6 +44,20 @@ async function resumen() {
     .map(t => `<a class="chip" href="/api/descargas/${t}.csv">${t}.csv</a>`).join(" ");
 }
 
+// ---------- Pestaña Indicadores: subpestañas ----------
+const MAPA_A_SUB = { frecuencia: "frecuencia", tasa_x1000: "tasa", recurrencia: "recurrencia", respuesta_documentada_pct: "respuesta", ivht: "ivht", lisa: "lisa" };
+function abrirSub(k) {
+  document.querySelectorAll("#subtabs button").forEach(b => b.classList.toggle("activo", b.dataset.sub === k));
+  document.querySelectorAll(".subpanel").forEach(p => p.classList.toggle("activo", p.id === "sub-" + k));
+}
+document.querySelectorAll("#subtabs button").forEach(b => b.onclick = () => abrirSub(b.dataset.sub));
+document.querySelectorAll(".ver-mapa").forEach(a => a.onclick = e => {
+  e.preventDefault();
+  document.querySelector('#tabs [data-p="mapa"]').click();
+  $("#m-ind").value = a.dataset.ind; $("#m-ind").dispatchEvent(new Event("change"));
+  window.scrollTo(0, 0);
+});
+
 // ---------- Explicación de indicadores ----------
 const EXPLICA = {
   frecuencia: {
@@ -105,7 +119,9 @@ function explicarIndicador() {
     <dt>Cómo leerlo</dt><dd>${e.lectura}</dd>
     ${e.origen ? `<dt>Origen de los pesos</dt><dd>${e.origen}</dd>` : ""}
     <dt>Para qué sirve</dt><dd>${e.uso}</dd>
-    <dt>Precauciones</dt><dd>${e.cuidado}</dd></dl>`;
+    <dt>Precauciones</dt><dd>${e.cuidado}</dd></dl>
+    <p><a href="#" id="ver-explicacion">Explicación completa con ejemplos →</a></p>`;
+  $("#ver-explicacion").onclick = ev => { ev.preventDefault(); document.querySelector('#tabs [data-p="indicadores"]').click(); abrirSub(MAPA_A_SUB[$("#m-ind").value]); window.scrollTo(0, 0); };
 }
 explicarIndicador();
 
@@ -181,6 +197,8 @@ async function detalle(p, c) {
       <tr><td>Recurrencia</td><td>${fmt(c.recurrencia, 3)}</td></tr>
       <tr><td>Horas documentadas</td><td>${fmt(c.horas_documentadas, 1)} <span class="mini">(cobertura ${c.cobertura_duracion == null ? "–" : fmt(100 * c.cobertura_duracion) + " %"})</span></td></tr>
       <tr><td>Respuesta documentada</td><td>${c.respuesta_documentada_pct == null ? "sin eventos" : fmt(c.respuesta_documentada_pct, 1) + " %"}</td></tr>
+      <tr><td>Vulnerabilidad socioeconómica</td><td>${c.vuln_socio == null ? "sin información" : fmt(c.vuln_socio, 2) + ' <span class="mini">(0 = menor, 1 = mayor en la ciudad)</span>'}</td></tr>
+      <tr><td>Viviendas sin agua entubada dentro</td><td>${c.deficit_infra == null ? "sin información" : fmt(100 * c.deficit_infra, 1) + " %"}</td></tr>
       <tr><td>IVHT preliminar</td><td>${c.ivht == null ? `sin información <span class="mini">(falta: ${esc(c.ivht_dims_faltantes)})</span>` : fmt(c.ivht, 1)}</td></tr>
       <tr><td>Población (capa)</td><td>${fmt(c.poblacion)}</td></tr>
     </tbody></table>

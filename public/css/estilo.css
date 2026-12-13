@@ -68,3 +68,14 @@ footer { color: var(--suave); font-size: .8rem; text-align: center; padding: 20p
 .indicador dt { font-weight: 600; color: var(--tinta); margin-top: 8px; }
 .indicador dd { margin: 2px 0 0; color: var(--tinta-2); }
 .indicador .formula { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; background: #f3f6f8; padding: 2px 6px; border-radius: 4px; }
+.subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.subtabs button { background: #fff; border: 1px solid var(--linea); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: .86rem; color: var(--tinta-2); cursor: pointer; }
+.subtabs button.activo { background: var(--agua); border-color: var(--agua); color: #fff; }
+.subpanel { display: none; } .subpanel.activo { display: block; }
+.subpanel h3 { margin: 0 0 4px; font-size: 1.2rem; }
+.subpanel h4 { margin: 16px 0 4px; font-size: .95rem; color: var(--agua); }
+.subpanel p, .subpanel li { max-width: 820px; }
+.subpanel .pregunta { font-size: 1.05rem; color: var(--tinta-2); font-style: italic; margin: 0 0 8px; }
+.subpanel table { max-width: 720px; margin: 6px 0; }
+.subpanel ol, .subpanel ul { padding-left: 22px; } .subpanel li { margin: 4px 0; }
+.subpanel .cuidado li::marker { color: var(--alerta); }
