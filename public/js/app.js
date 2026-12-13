@@ -44,6 +44,69 @@ async function resumen() {
     .map(t => `<a class="chip" href="/api/descargas/${t}.csv">${t}.csv</a>`).join(" ");
 }
 
+// ---------- Explicación de indicadores ----------
+const EXPLICA = {
+  frecuencia: {
+    titulo: "Eventos comunicados",
+    que: "Cuántos eventos distintos (cortes, fugas, baja presión, fallas, etc.) afectaron a la colonia según los boletines del periodo elegido.",
+    calculo: "Se cuentan eventos únicos: si el aviso de un corte y el de su restablecimiento hablan del mismo evento, cuentan como uno.",
+    lectura: "Más intenso = más eventos comunicados. 0 = no hubo boletines sobre esa colonia; no significa que no hubo problemas.",
+    uso: "Identificar las colonias que aparecen con más frecuencia en los avisos y elegir dónde profundizar.",
+    cuidado: "Favorece a las colonias grandes, que tienen más calles y redes que pueden fallar. Para comparar colonias de distinto tamaño usa la tasa por 1,000 habitantes.",
+  },
+  tasa_x1000: {
+    titulo: "Eventos por 1,000 habitantes",
+    que: "Los eventos comunicados ajustados por el tamaño de la población de la colonia.",
+    calculo: "<span class='formula'>eventos ÷ población × 1,000</span>. La población es la del Censo 2020, estimada por colonia a partir de las manzanas.",
+    lectura: "Permite comparar colonias grandes y pequeñas en igualdad de condiciones: un valor de 2 significa 2 eventos por cada 1,000 residentes.",
+    uso: "Comparar la exposición relativa entre colonias y detectar zonas pequeñas muy afectadas que el conteo simple oculta.",
+    cuidado: "En colonias con menos de 50 habitantes un solo evento produce tasas muy altas. Las colonias sin población residente (parques industriales) aparecen sin información.",
+  },
+  recurrencia: {
+    titulo: "Recurrencia",
+    que: "Qué tan seguido se repiten los problemas: la proporción de meses en que hubo al menos un evento en la colonia.",
+    calculo: "<span class='formula'>meses con eventos ÷ meses con boletines publicados</span>. Va de 0 a 1.",
+    lectura: "0.10 significa que hubo eventos en uno de cada diez meses observados. Un valor alto indica un problema persistente, no un incidente aislado.",
+    uso: "Distinguir colonias con un evento grande y puntual de colonias con fallas crónicas, que suelen apuntar a problemas de infraestructura o de presión en la red.",
+    cuidado: "Depende de cuántos meses tienen boletines. En años con poca comunicación (2022 a 2024) la recurrencia puede subestimarse.",
+  },
+  respuesta_documentada_pct: {
+    titulo: "Respuesta documentada",
+    que: "El porcentaje de eventos de la colonia para los que el organismo publicó después un boletín de restablecimiento o conclusión.",
+    calculo: "<span class='formula'>eventos con restablecimiento o conclusión comunicados ÷ eventos × 100</span>.",
+    lectura: "100 % = todos los eventos tuvieron un cierre comunicado. Un valor bajo indica eventos anunciados sin seguimiento público.",
+    uso: "Evaluar la transparencia y el seguimiento de la comunicación institucional por zona de la ciudad.",
+    cuidado: "Mide la comunicación, no la solución: un evento puede haberse resuelto sin que se publicara. Las colonias sin eventos aparecen sin información porque no hay nada que medir.",
+  },
+  ivht: {
+    titulo: "Índice preliminar de Vulnerabilidad Hídrica Territorial (IVHT)",
+    que: "Un índice de 0 a 100 que combina la exposición a eventos con las condiciones sociales de la colonia.",
+    calculo: "Suma ponderada de cinco dimensiones normalizadas: frecuencia (30 %), horas documentadas (25 %), vulnerabilidad socioeconómica (20 %), recurrencia (15 %) y déficit de infraestructura (10 %). Detalle en Marco teórico.",
+    lectura: "Más alto = la colonia combina más eventos comunicados con mayor vulnerabilidad social. Es una medida relativa: compara colonias de Hermosillo entre sí.",
+    uso: "Priorizar zonas para atención, inversión o investigación de campo, donde coinciden la exposición y la sensibilidad de la población.",
+    cuidado: "Los pesos son preliminares y no están validados. Solo se calcula si la colonia tiene las cinco dimensiones. Úsalo para explorar, no como diagnóstico definitivo.",
+  },
+  lisa: {
+    titulo: "Conglomerados LISA",
+    que: "Zonas donde colonias vecinas comparten valores altos o bajos del indicador, más de lo que cabría esperar por azar.",
+    calculo: "Indicadores locales de asociación espacial (Anselin, 1995) con vecindad tipo reina, 999 permutaciones y corrección por comparaciones múltiples (FDR 5 %). Se calcula en tu navegador al pulsar «Calcular».",
+    lectura: "<b>Alto-alto</b>: colonia con muchos eventos rodeada de colonias con muchos eventos (foco). <b>Bajo-bajo</b>: zona con pocos eventos. <b>Alto-bajo</b> y <b>bajo-alto</b>: colonias atípicas respecto a sus vecinas. Gris: sin patrón significativo.",
+    uso: "Ver si los problemas se agrupan en zonas de la ciudad (lo que sugiere causas comunes, como un pozo, un tanque o un sector de la red) o están dispersos.",
+    cuidado: "Muestra agrupamientos, no causas. Con pocos eventos (al inicio de la carga, o al filtrar un solo año o tipo) lo normal es que no haya conglomerados significativos.",
+  },
+};
+function explicarIndicador() {
+  const e = EXPLICA[$("#m-ind").value];
+  if (!e) return;
+  $("#m-explica").innerHTML = `<h4>${e.titulo}</h4><dl>
+    <dt>Qué mide</dt><dd>${e.que}</dd>
+    <dt>Cómo se calcula</dt><dd>${e.calculo}</dd>
+    <dt>Cómo leerlo</dt><dd>${e.lectura}</dd>
+    <dt>Para qué sirve</dt><dd>${e.uso}</dd>
+    <dt>Precauciones</dt><dd>${e.cuidado}</dd></dl>`;
+}
+explicarIndicador();
+
 // ---------- Mapa ----------
 let mapa, capa, geo, ind, vecinos, lisa = null, leyenda;
 async function iniciarMapa() {
@@ -137,10 +200,11 @@ $("#m-moran").onclick = () => {
     $("#m-moran-res").innerHTML = `I de Moran = <b>${lisa.I.toFixed(3)}</b>, p = ${lisa.pGlobal.toFixed(3)} (${lisa.n} colonias; ${lisa.aislados} sin valor o sin vecinos).<br>
       Conglomerados: ${Object.entries(cuenta).map(([k, n]) => `${esc(k)} ${n}`).join(", ")}. Indicador: ${esc(campo)}. Asociación observacional, no causal.`;
     $("#m-ind").value = "lisa";
+    explicarIndicador();
     actualizarMapa();
   }, 30);
 };
-["#m-ind", "#m-anio", "#m-tipo"].forEach(s => $(s).onchange = () => { if (s !== "#m-ind") lisa = null; actualizarMapa(); });
+["#m-ind", "#m-anio", "#m-tipo"].forEach(s => $(s).onchange = () => { if (s !== "#m-ind") lisa = null; explicarIndicador(); actualizarMapa(); });
 
 // ---------- Tendencia ----------
 let g1, g2;

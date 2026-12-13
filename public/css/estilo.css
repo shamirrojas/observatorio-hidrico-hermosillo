@@ -62,3 +62,9 @@ footer { color: var(--suave); font-size: .8rem; text-align: center; padding: 20p
 #p-proposito h3, #p-teoria h3 { margin: 18px 0 8px; }
 #p-teoria .tarjeta h3 { margin-top: 0; }
 #p-teoria table { margin: 8px 0; }
+
+.indicador h4 { margin: 0 0 6px; font-size: 1rem; }
+.indicador dl { margin: 0; font-size: .86rem; }
+.indicador dt { font-weight: 600; color: var(--tinta); margin-top: 8px; }
+.indicador dd { margin: 2px 0 0; color: var(--tinta-2); }
+.indicador .formula { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; background: #f3f6f8; padding: 2px 6px; border-radius: 4px; }
