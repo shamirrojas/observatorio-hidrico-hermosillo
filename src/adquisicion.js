@@ -325,7 +325,10 @@ export async function reextraerLote(env, n = +(env.LOTE || 8)) {
     await db.batch(stmts);
   }
   if (nuevos.length) await deduplicar(env, nuevos);
-  return { reextraidos: docs.length };
+  // Infraestructura que ya ninguna evidencia respalda (nombres de reglas anteriores) se elimina
+  const limpieza = await db.prepare(`DELETE FROM infraestructura WHERE infra_id NOT IN
+    (SELECT entidad_id FROM evidencias WHERE tipo_entidad='infraestructura')`).run();
+  return { reextraidos: docs.length, infraestructura_huerfana_eliminada: limpieza.meta.changes };
 }
 
 export { normalizar };
