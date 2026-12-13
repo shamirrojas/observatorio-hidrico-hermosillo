@@ -40,11 +40,11 @@ export const ESTADO_REGLAS = [
   ["en_ejecucion", /avance|trabaja(n|mos)? en|se realizan|continua(n)? (los|con)|en proceso|personal (de|del) .{0,40}(atiende|labora|trabaja)/],
   ["anunciado", new RegExp(/realizara|iniciara|se llevara a cabo|anuncia|se suspendera|programad|proxim|/.source + FUTURO.source)],
 ];
-const CTX_NO_AFECTA = /oficina|modulo|sucursal|cajero|acudir|acuda|ubicad|sede|domicilio|instalaciones de|kiosco|caja(s)? de cobro/;
+const CTX_NO_AFECTA = /oficina|modulo|sucursal|cajero|acudir|acuda|sede|domicilio|instalaciones de|kiosco|caja(s)? de cobro|jornada de regularizacion/;
 const CTX_AFECTA = /verse afectad|pueden verse|sin (el )?(servicio|agua)|baja presion|afectad|suspension|suspend|corte|restablec|fuga|interrupcion|se vera/;
 const CTX_OBRA = /obra|rehabilita|construccion|beneficia|introduccion|sustitucion|perforacion/;
 
-const CAUSA = /(debido a|a causa de|por motivo de|derivado de|ocasionad[ao]s? por|provocad[ao]s? por|originad[ao]s? por|como consecuencia de)\s+((?:[^.;\n]|\.(?=\d)){5,200})/i;
+const CAUSA = /(debido a|a causa de|por motivo de|derivado de|ocasionad[ao]s? por|provocad[ao]s? por|originad[ao]s? por|como consecuencia de)\s+((?:[^.;\n]|\.(?=\d)|(?<=\b(?:[Aa]ve|[Aa]v|[Bb]lvd|[Nn]o|[Cc]ol|[Ff]racc|[Ss]r|[Ii]ng|[Ll]ic|[Dd]r))\.){5,200})/i;
 const TRIGGER_COLONIA = /\b(colonias?|fraccionamientos?|fracc\.|col\.|residenciales?|privadas?|sectores?|barrios?|ejidos?)\s+([A-ZÁÉÍÓÚÑ0-9"“][^.;:\n()]{1,300})/gi;
 const TIPO_INFRA_RX = /\b(pozos?|tanques?|rebombeos?|subcolector(?:es)?|colector(?:es)?|acueductos?|planta potabilizadora|planta de tratamiento|ptar|l[ií]nea de conducci[oó]n|presa|c[aá]rcamo|bombas?)\s+/gi;
 const TIPO_INFRA = [["pozo", "pozo"], ["tanque", "tanque"], ["rebombeo", "rebombeo"], ["subcolector", "colector"],
@@ -58,6 +58,8 @@ const RANGO_HORA = /(?:de\s+(?:las\s+)?|entre\s+(?:las\s+)?)(\d{1,2})(?::(\d{2})
 const DURACION = /(?:durante|por espacio de|por un lapso de|aproximadamente|aproximado de|alrededor de)\s+(\d{1,3})\s+(?:horas|hrs\.?)/i;
 const RELATIVOS = [["pasado manana", 2], ["este dia", 0], ["hoy", 0], ["manana", 1], ["ayer", -1]];
 const CONECTORES = new Set(["de", "del", "la", "las", "los", "el", "y", "e"]);
+// Palabras que, al inicio, no forman un nombre propio de infraestructura
+const GENERICOS = new Set(["drenaje", "agua", "potable", "acero", "pvc", "concreto", "diametro", "captacion", "distribucion", "alcantarillado", "saneamiento", "operacion", "agua potable"]);
 // Abreviaturas tras las que un punto no termina la frase
 const ABREVIATURAS = new Set(["no", "núm", "num", "blvd", "bvd", "av", "ave", "col", "fracc", "sr", "sra", "lic", "ing", "arq", "dr", "dra", "prof", "c", "aprox", "hrs", "hr", "mts", "m", "km", "lts", "gral", "prol", "esq", "cd", "edo", "tel", "ext", "ma", "sta", "sto", "pte", "nte", "ote", "mtro", "mtra"]);
 
@@ -175,6 +177,8 @@ function nombreInfra(resto) {
     if (!m) break;
     const w = m[0].replace(/^["“”]+|["“”]+$/g, "");
     if (/^\d+(\.\d+)?\s*(["”″'’]|pulg|mm|cm|m$|metros|km)/i.test(m[0]) || /^\d+["”″]/.test(m[0])) break;
+    if (/^\d/.test(m[0]) && /^,\d/.test(resto.slice(m.index + m[0].length))) break;  // 26,400 litros: cantidad
+    if (cuenta === 0 && GENERICOS.has(normalizar(w))) break;
     const esConector = CONECTORES.has(w.toLowerCase());
     const esNombre = w && !esConector && (w[0] !== w[0].toLowerCase() || /\d/.test(w[0]));
     if (esNombre) { cuenta++; fin = m.index + m[0].length; }
@@ -446,7 +450,7 @@ export function extraerDocumento(b) {
     }
   }
   const vistosEC = new Set();
-  out.evento_colonia = out.evento_colonia.filter(c => { const k = `${c.evento_id}|${c.mencion}|${c.tipo_afectacion}`; if (vistosEC.has(k)) return false; vistosEC.add(k); return true; });
+  out.evento_colonia = out.evento_colonia.filter(c => { const k = `${c.evento_id}|${normalizar(c.mencion)}|${c.tipo_afectacion}`; if (vistosEC.has(k)) return false; vistosEC.add(k); return true; });
   const afectadas = new Set(out.evento_colonia.filter(c => c.tipo_afectacion === "afectada").map(c => c.mencion));
   if (eid && afectadas.size > 1 && Object.keys(inc).length > 1) out.revision.push({ boletin_id: bid, motivo: "posibles varios eventos en un boletín (varias colonias y tipos)" });
   if (!Object.keys(inc).length && !Object.keys(acc).length) out.revision.push({ boletin_id: bid, motivo: "sin clasificación por reglas" });

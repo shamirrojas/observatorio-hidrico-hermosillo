@@ -6,6 +6,7 @@ import { jaccard } from "./texto.js";
 export async function deduplicar(env, eventos) {
   const db = env.DB;
   const ventana = +(env.DEDUP_VENTANA_DIAS || 3), umbral = +(env.DEDUP_UMBRAL_JACCARD || 0.3);
+  const umbralSoloTexto = +(env.DEDUP_UMBRAL_REVISION || 0.5);  // sin colonia común, el texto debe parecerse mucho
   const res = { evaluados: 0, fusionados: 0, pendientes: 0 };
   for (const id of eventos) {
     const e = await db.prepare(`SELECT i.evento_id, i.tipo, i.fecha_publicacion, i.fusionado_en, b.texto FROM incidencias i
@@ -36,7 +37,7 @@ export async function deduplicar(env, eventos) {
           db.prepare("INSERT INTO relaciones (entidad_origen,predicado,entidad_destino,evidencia_id,boletin_id) VALUES (?,?,?,NULL,NULL)").bind(otro, "mismo_evento", primero),
         ]);
         res.fusionados++;
-      } else if (lugar || s >= umbral) {
+      } else if (lugar || s >= umbralSoloTexto) {
         await db.prepare("INSERT OR REPLACE INTO dedup_pendientes VALUES (?,?,?,?,?,?)").bind(a, b, comunes.join("|"), lugar ? 1 : 0, Math.round(s * 1000) / 1000, "cumple solo un criterio de fusión").run();
         res.pendientes++;
       }

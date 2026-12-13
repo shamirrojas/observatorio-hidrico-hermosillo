@@ -64,3 +64,15 @@ test("AH-840 y AH-793: el título aporta la incidencia; nombres de infraestructu
   const t = componerTexto("Boletín 38 – ﻿Agua de Hermosillo informa concluye obra", "Cuerpo.");
   assert.ok(!t.includes("﻿") && t.startsWith("Boletín 38 – Agua"));
 });
+
+test("Segundo lote real: rol con 'ubicada', menciones repetidas, cantidades, genéricos, causa con 'Ave.'", () => {
+  const r = extraerDocumento(doc("AH-840b", "2019-01-08T10:48:34",
+    "Boletín 39 – Agua de Hermosillo Informa 90% de avance de obra de rehabilitación del colector Bachoco de 16” de diámetro en colonia Sierra Vista, ubicada en Blvd. Jose Maria Morelos y Blvd. López Portillo, consecuencia de colapso",
+    "El colapso se presentó en la colonia GOMEZ FARIAS y en la colonia Gómez Farías. Se instaló el colector de Drenaje nuevo. Contamos con 10 tanques de 26,400 litros.\n\nLa fuga se presentó debido a presión de aire y se ubica en Calle de Ansa y Ave. Reforma."));
+  const sv = r.evento_colonia.find(c => c.mencion === "Sierra Vista");
+  assert.notEqual(sv.tipo_afectacion, "referencia_no_afectacion");
+  assert.equal(r.evento_colonia.filter(c => /g[oó]mez far[ií]as/i.test(c.mencion)).length, 1);
+  const nombres = r.infraestructura.map(i => i.nombre);
+  assert.ok(!nombres.some(n => /tanques de 26|colector de Drenaje/i.test(n)), nombres.join(" | "));
+  assert.ok(r.incidencias[0].causa === null || !r.incidencias[0].causa.endsWith("Ave"), r.incidencias[0].causa);
+});

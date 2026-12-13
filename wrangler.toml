@@ -29,6 +29,7 @@ USER_AGENT = "ObservatorioHidricoHermosillo/1.0 (investigacion academica, Univer
 LOTE = "8"
 DEDUP_VENTANA_DIAS = "3"
 DEDUP_UMBRAL_JACCARD = "0.3"
+DEDUP_UMBRAL_REVISION = "0.5"
 
 [observability]
 enabled = true
