@@ -32,10 +32,15 @@
       <div class="fila">
         <button class="btn" data-acc="inventariar">Revisar portal ahora</button>
         <button class="btn" data-acc="lote">Procesar un lote</button>
+        <button class="btn" id="todo">Procesar todo</button>
+        <button class="btn peligro oculto" id="detener">Detener</button>
         <button class="btn sec" data-acc="reintentar_errores">Reintentar errores</button>
         <button class="btn sec" data-acc="reextraer">Reextraer todo</button>
       </div>
       <p class="mini">La tarea programada corre cada 15 minutos: revisa el portal una vez al día y procesa lotes pendientes. «Reextraer» vuelve a aplicar reglas y colonias al texto guardado, sin descargar otra vez.</p>
+      <div id="avance" class="tarjeta oculto"><b id="avance-txt">Procesando…</b>
+        <div style="background:#e3eaf0;border-radius:6px;height:10px;margin-top:8px"><div id="avance-barra" style="background:var(--agua);height:10px;border-radius:6px;width:0%"></div></div>
+        <p class="mini">Deja esta pestaña abierta. Cada lote es una ejecución independiente de 8 boletines; si cierras la pestaña, la tarea programada sigue sola.</p></div>
       <pre id="salida" class="oculto"></pre>
       <div class="grid2">
         <div class="tarjeta"><b>Ejecuciones recientes</b><div class="tabla-scroll" style="max-height:360px"><table><tbody id="ej"></tbody></table></div></div>

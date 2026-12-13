@@ -49,6 +49,33 @@ document.querySelectorAll("[data-acc]").forEach(b => b.onclick = async () => {
   b.disabled = false; estado();
 });
 
+// Procesar todo: repite lotes hasta que no queden pendientes ni reextracciones
+let detener = false;
+$("#detener").onclick = () => { detener = true; $("#detener").textContent = "Deteniendo…"; };
+$("#todo").onclick = async () => {
+  detener = false;
+  $("#todo").disabled = true; $("#detener").classList.remove("oculto"); $("#detener").textContent = "Detener"; $("#avance").classList.remove("oculto");
+  const inicial = (await api("estado")).resumen.boletines;
+  const total = (inicial.pendientes || 0) || 1;
+  let lotes = 0, procesados = 0, errores = 0, sinAvance = 0;
+  while (!detener) {
+    let r;
+    try { r = await post("lote"); } catch (e) { $("#avance-txt").textContent = "Error: " + e.message + ". Reintento en 20 s…"; await new Promise(z => setTimeout(z, 20000)); continue; }
+    lotes++;
+    procesados += (r.procesados || 0) + (r.reextraidos || 0);
+    errores += r.errores || 0;
+    const b = (await api("estado")).resumen.boletines;
+    const pend = b.pendientes || 0;
+    $("#avance-barra").style.width = Math.min(100, 100 * (1 - pend / total)) + "%";
+    $("#avance-txt").textContent = `Lote ${lotes}: ${procesados} procesados en esta sesión, ${errores} con error; quedan ${pend} pendientes (procesados en total: ${b.extraidos || 0}).`;
+    if (!(r.procesados || r.reextraidos)) sinAvance++; else sinAvance = 0;
+    if (pend === 0 && !(r.reextraidos)) { $("#avance-txt").textContent = `Terminado: ${b.extraidos || 0} boletines procesados, ${b.errores || 0} con error.`; break; }
+    if (sinAvance >= 3) { $("#avance-txt").textContent += " Sin avance en 3 lotes seguidos; se detiene. Revisa los errores."; break; }
+  }
+  if (detener) $("#avance-txt").textContent += " Detenido.";
+  $("#todo").disabled = false; $("#detener").classList.add("oculto"); estado();
+};
+
 // ---------- Colonias ----------
 let fc = null;
 $("#c-arch").onchange = async e => {
