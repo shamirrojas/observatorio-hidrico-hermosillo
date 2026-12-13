@@ -12,7 +12,7 @@ const ABREV = [
   [/\bblvd\b/g, "bulevar"], [/\bboulevard\b/g, "bulevar"], [/\bav\b/g, "avenida"], [/\bampl\b/g, "ampliacion"],
   [/\bsect\b/g, "sector"],
 ];
-const PREFIJOS = ["colonia ", "fraccionamiento ", "residencial ", "privada ", "barrio ", "ejido "];
+const PREFIJOS = ["colonias ", "colonia ", "fraccionamientos ", "fraccionamiento ", "residenciales ", "residencial ", "privadas ", "privada ", "barrio ", "ejido "];
 
 /** Clave de cotejo de colonias: normaliza, expande abreviaturas y quita el prefijo de tipo. */
 export function claveColonia(s) {
@@ -20,6 +20,14 @@ export function claveColonia(s) {
   for (const [p, r] of ABREV) n = n.replace(p, r);
   for (const pre of PREFIJOS) if (n.startsWith(pre)) { n = n.slice(pre.length); break; }
   return n.trim();
+}
+
+const SUFIJOS = /\s+(residencial|residenciales|privada|privadas|fraccionamiento|condominio|seccion|secc|etapa|sector)(\s+(\d+|[ivxl]+))?$|\s+(\d+|[ivxl]+)$/;
+/** Clave base: clave de colonia sin sufijos de tipo, sección o numeración ("Puerta Real Residencial III" -> "puerta real"). */
+export function claveBase(s) {
+  let k = claveColonia(s), prev;
+  do { prev = k; k = k.replace(SUFIJOS, ""); } while (k !== prev && k.length > 3);
+  return k;
 }
 
 export async function sha256(datos) {

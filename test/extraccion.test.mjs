@@ -78,3 +78,22 @@ test("claves de colonia", () => {
   assert.equal(claveColonia("Fracc. Las Quintas"), "las quintas");
   assert.ok(similitud("villa de seris", "villa seris") > 70);
 });
+
+test("claves base y familias de secciones", async () => {
+  const { claveBase } = await import("../public/js/texto.js");
+  assert.equal(claveBase("Puerta Real Residencial III"), "puerta real");
+  assert.equal(claveBase("Romanza Residencial"), "romanza");
+  assert.equal(claveBase("Privadas del Bosque"), "del bosque");
+  assert.equal(claveBase("Privada del Bosque"), "del bosque");
+  assert.equal(claveBase("Villa de Seris"), "villa de seris");
+  const { asignar } = await import("../src/geo.js");
+  const cols = [["A", "Romanza Residencial"], ["B", "Puerta Real Residencial"], ["C", "Puerta Real Residencial III"], ["D", "Ley 57"]];
+  const porClave = new Map(cols.map(([id, n]) => [claveColonia(n), [id]]));
+  const porBase = new Map();
+  for (const [id, n] of cols) { const b = claveBase(n); porBase.set(b, [...(porBase.get(b) || []), id]); }
+  const ix = { porClave, porAlias: new Map(), porBase, claves: [...porClave.keys()], nombres: [], vacio: false };
+  assert.equal(asignar("Romanza", ix).colonia_id, "A");
+  assert.equal(asignar("Puerta Real", ix).colonia_id, null);
+  assert.equal(asignar("Puerta Real", ix).metodo, "familia_secciones");
+  assert.equal(asignar("Ley 57", ix).colonia_id, "D");
+});
