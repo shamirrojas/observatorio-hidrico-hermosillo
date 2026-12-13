@@ -166,7 +166,14 @@
           <tr><td>Condiciones de acceso</td><td>Déficit de infraestructura (viviendas sin agua entubada dentro)</td><td>10 %</td><td>Censo 2020</td></tr>
         </tbody>
       </table>
-      <p class="mini">Los pesos son una propuesta inicial que no ha sido validada. Su revisión con personas expertas (por ejemplo, mediante Delphi o AHP) y el análisis de sensibilidad son parte del trabajo pendiente. La dimensión de infraestructura casi no varía entre colonias de Hermosillo, por lo que su aporte actual al índice es mínimo.</p>
+      <p><b>Cálculo.</b> Cada dimensión se reescala de 0 a 1 entre las colonias de la ciudad (mínimo-máximo), se multiplica por su peso y se suma; el resultado se multiplica por 100. Si una colonia no tiene alguna de las cinco dimensiones, su IVHT queda sin calcular; no se imputan datos.</p>
+      <div class="tarjeta advertencia"><b>Origen de los pesos.</b> Los pesos de la tabla provienen de la especificación del proyecto (Observatorio de Gestión Hídrica de Hermosillo, <i>Especificación técnica y metodológica v1.0</i>, 2026), que los presenta como una propuesta inicial no validada. No se derivan de la literatura ni de un ejercicio con especialistas. Están pendientes:
+        <ul>
+          <li>su validación con personas expertas mediante Delphi o el proceso analítico jerárquico (AHP);</li>
+          <li>la comparación con pesos iguales y con pesos obtenidos por análisis de componentes principales;</li>
+          <li>un análisis de sensibilidad que mida cuánto cambia el orden de las colonias al variar los pesos.</li>
+        </ul>
+        Dos limitaciones conocidas: frecuencia y recurrencia miden aspectos parecidos y juntas suman 45 %, por lo que la exposición domina el índice; y la dimensión de infraestructura casi no varía entre colonias de Hermosillo, por lo que su aporte actual es mínimo.</div>
     </div>
 
     <div class="tarjeta">

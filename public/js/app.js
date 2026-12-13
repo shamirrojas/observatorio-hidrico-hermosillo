@@ -81,10 +81,11 @@ const EXPLICA = {
   ivht: {
     titulo: "Índice preliminar de Vulnerabilidad Hídrica Territorial (IVHT)",
     que: "Un índice de 0 a 100 que combina la exposición a eventos con las condiciones sociales de la colonia.",
-    calculo: "Suma ponderada de cinco dimensiones normalizadas: frecuencia (30 %), horas documentadas (25 %), vulnerabilidad socioeconómica (20 %), recurrencia (15 %) y déficit de infraestructura (10 %). Detalle en Marco teórico.",
+    calculo: "Cada dimensión se reescala de 0 a 1 entre las colonias y se suma con su peso: frecuencia de eventos (30 %), horas de afectación documentadas (25 %) y recurrencia (15 %), tomadas de los boletines; vulnerabilidad socioeconómica (20 %: población sin afiliación a servicios de salud y rezago escolar) y déficit de infraestructura (10 %: viviendas sin agua entubada dentro), tomadas del Censo 2020. El resultado se multiplica por 100.",
+    origen: "Los pesos provienen de la especificación del proyecto (Observatorio de Gestión Hídrica de Hermosillo, Especificación v1.0, 2026), donde se presentan como una propuesta inicial no validada. No se derivan de la literatura ni de un ejercicio con especialistas. Su validación (Delphi o AHP), la comparación con pesos iguales y el análisis de sensibilidad están pendientes.",
     lectura: "Más alto = la colonia combina más eventos comunicados con mayor vulnerabilidad social. Es una medida relativa: compara colonias de Hermosillo entre sí.",
     uso: "Priorizar zonas para atención, inversión o investigación de campo, donde coinciden la exposición y la sensibilidad de la población.",
-    cuidado: "Los pesos son preliminares y no están validados. Solo se calcula si la colonia tiene las cinco dimensiones. Úsalo para explorar, no como diagnóstico definitivo.",
+    cuidado: "Cambiar los pesos cambia el orden de las colonias. Frecuencia y recurrencia miden cosas parecidas y juntas pesan 45 %, por lo que la exposición domina el índice. El déficit de infraestructura casi no varía en Hermosillo. Solo se calcula si la colonia tiene las cinco dimensiones. Úsalo para explorar, no como diagnóstico definitivo.",
   },
   lisa: {
     titulo: "Conglomerados LISA",
@@ -102,6 +103,7 @@ function explicarIndicador() {
     <dt>Qué mide</dt><dd>${e.que}</dd>
     <dt>Cómo se calcula</dt><dd>${e.calculo}</dd>
     <dt>Cómo leerlo</dt><dd>${e.lectura}</dd>
+    ${e.origen ? `<dt>Origen de los pesos</dt><dd>${e.origen}</dd>` : ""}
     <dt>Para qué sirve</dt><dd>${e.uso}</dd>
     <dt>Precauciones</dt><dd>${e.cuidado}</dd></dl>`;
 }
