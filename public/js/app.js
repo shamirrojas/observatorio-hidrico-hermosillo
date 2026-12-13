@@ -104,7 +104,7 @@ const EXPLICA = {
   lisa: {
     titulo: "Conglomerados LISA",
     que: "Zonas donde colonias vecinas comparten valores altos o bajos del indicador, más de lo que cabría esperar por azar.",
-    calculo: "Indicadores locales de asociación espacial (Anselin, 1995) con vecindad tipo reina, 999 permutaciones y corrección por comparaciones múltiples (FDR 5 %). Se calcula en tu navegador al pulsar «Calcular».",
+    calculo: "Indicadores locales de asociación espacial (Anselin, 1995) con vecindad tipo reina, 999 permutaciones y corrección por comparaciones múltiples (FDR 5 %). Se calcula en tu navegador al elegir este indicador, sobre la variable de «Conglomerados de» y el año en pantalla.",
     lectura: "<b>Alto-alto</b>: colonia con muchos eventos rodeada de colonias con muchos eventos (foco). <b>Bajo-bajo</b>: zona con pocos eventos. <b>Alto-bajo</b> y <b>bajo-alto</b>: colonias atípicas respecto a sus vecinas. Gris: sin patrón significativo.",
     uso: "Ver si los problemas se agrupan en zonas de la ciudad (lo que sugiere causas comunes, como un pozo, un tanque o un sector de la red) o están dispersos.",
     cuidado: "Muestra agrupamientos, no causas. Con pocos eventos (al inicio de la carga, o al filtrar un solo año o tipo) lo normal es que no haya conglomerados significativos.",
@@ -154,7 +154,9 @@ async function actualizarMapa() {
   const anioSel = $("#m-anio").value, tipoSel = $("#m-tipo").value;
   ind = (A && A.tipo === tipoSel && anioSel && A.datos.get(anioSel)) || await get(`/api/indicadores?anio=${anioSel}&tipo=${tipoSel}`);
   const porId = new Map(ind.colonias.map(c => [c.colonia_id, c]));
-  const valor = f => { const c = porId.get(f.properties.colonia_id); return c ? c[campo === "lisa" ? "frecuencia" : campo] : null; };
+  $("#m-lisa-lbl").hidden = campo !== "lisa";
+  if (campo === "lisa") asegurarLisa(porId, anioSel, tipoSel);
+  const valor = f => { const c = porId.get(f.properties.colonia_id); return c ? c[CAMPO_REAL(campo)] : null; };
   const vals = geo.features.map(valor);
   const comun = escalaComun();
   const cl = clases(comun ? [...A.datos.values()].flatMap(d => d.colonias.map(c => c[CAMPO_REAL(campo)])) : vals);
@@ -169,7 +171,7 @@ async function actualizarMapa() {
     style: f => {
       const i = geo.features.indexOf(f);
       if (campo === "lisa") {
-        const c = lisa?.cluster[i];
+        const c = lisa?.cluster?.[i];
         return c ? { fillColor: LISA[c], fillOpacity: .75, color: "#fff", weight: .6 } : { fillColor: "#fff", fillOpacity: .3, color: "#999", weight: .5, dashArray: "3" };
       }
       const col = color(vals[i]);
@@ -187,7 +189,14 @@ async function actualizarMapa() {
   if (capa.getBounds().isValid() && !actualizarMapa.encuadrado) { mapa.fitBounds(capa.getBounds()); actualizarMapa.encuadrado = true; }
   const d = campo === "frecuencia" ? 0 : campo === "respuesta_documentada_pct" || campo === "ivht" ? 1 : 2;
   let html = `<b>${esc($("#m-ind").selectedOptions[0].text)}</b><br>`;
-  if (campo === "lisa") html += lisa ? Object.entries(LISA).map(([k, c]) => `<i style="background:${c}"></i>${k.replace("_", " ")}`).join("<br>") : "Pulsa «Calcular»";
+  if (campo === "lisa") {
+    if (lisa?.error) html += `<span class="mini">${esc(lisa.error)}</span><br>`;
+    else if (lisa) {
+      const cuenta = lisa.cluster.reduce((a, c) => (c ? ((a[c] = (a[c] || 0) + 1), a) : a), {});
+      html += `<span class="mini">de ${esc($("#m-lisa-var").selectedOptions[0].text)} · I de Moran ${lisa.I.toFixed(2)} (p ${lisa.pGlobal < 0.001 ? "< 0.001" : "= " + lisa.pGlobal.toFixed(3)})</span><br>`;
+      html += Object.entries(LISA).map(([k, c]) => `<i style="background:${c}"></i>${k.replace("_", " ")} (${cuenta[k] || 0})`).join("<br>") + "<br>";
+    }
+  }
   else {
     if (cl.hayCero) html += `<i style="background:${COLORES[0]}"></i>0 (sin eventos comunicados)<br>`;
     let ant = cl.min;
@@ -203,7 +212,7 @@ async function actualizarMapa() {
 
 // Etiquetas sobre el mapa: nombre al pasar el cursor; resumen al hacer clic
 function valorCampo(c, campo, i) {
-  if (campo === "lisa") return lisa ? (lisa.cluster[i] || "sin valor").replace("_", " ") : "pulsa «Calcular»";
+  if (campo === "lisa") return lisa && !lisa.error ? (lisa.cluster[i] || "sin valor o sin vecinos").replace("_", " ") : "sin calcular";
   const v = c?.[campo];
   if (v == null) return "sin información";
   return campo === "frecuencia" ? fmt(v) : campo === "respuesta_documentada_pct" ? fmt(v, 1) + " %" : campo === "ivht" ? fmt(v, 1) : fmt(v, 2);
@@ -253,23 +262,30 @@ async function detalle(p, c) {
   if (v) v.onclick = e => { e.preventDefault(); $("#e-col").value = c.colonia_id; document.querySelector('#tabs [data-p="eventos"]').click(); eventos(0); };
 }
 
+// LISA: se calcula solo cuando el indicador elegido es "Conglomerados LISA", para el año, tipo y variable en pantalla
+function asegurarLisa(porId, anio, tipo) {
+  const v = $("#m-lisa-var").value, clave = `${anio}|${tipo}|${v}`;
+  if (lisa && lisa.clave === clave) return;
+  const vals = geo.features.map(f => porId.get(f.properties.colonia_id)?.[v] ?? null);
+  const r = moranLISA(vals, vecinos);
+  lisa = r.error ? { error: r.error, clave } : { ...r, clave };
+  textoMoran();
+}
+function textoMoran() {
+  if (!lisa) { $("#m-moran-res").textContent = ""; return; }
+  if (lisa.error) { $("#m-moran-res").textContent = lisa.error; return; }
+  const cuenta = lisa.cluster.reduce((a, c) => (c ? ((a[c] = (a[c] || 0) + 1), a) : a), {});
+  $("#m-moran-res").innerHTML = `I de Moran = <b>${lisa.I.toFixed(3)}</b>, p = ${lisa.pGlobal.toFixed(3)} (${lisa.n} colonias; ${lisa.aislados} sin valor o sin vecinos).<br>
+    Conglomerados: ${Object.entries(cuenta).map(([k, n]) => `${esc(k)} ${n}`).join(", ")}. Variable: ${esc($("#m-lisa-var").selectedOptions[0].text)}${$("#m-anio").value ? ", " + esc($("#m-anio").value) : ""}. Asociación observacional, no causal.`;
+}
 $("#m-moran").onclick = () => {
   if (!geo || !ind) return;
-  const campo = $("#m-ind").value === "lisa" ? "frecuencia" : $("#m-ind").value;
-  const porId = new Map(ind.colonias.map(c => [c.colonia_id, c]));
-  const vals = geo.features.map(f => porId.get(f.properties.colonia_id)?.[campo] ?? null);
-  $("#m-moran-res").textContent = "Calculando…";
-  setTimeout(() => {
-    lisa = moranLISA(vals, vecinos);
-    if (lisa.error) { $("#m-moran-res").textContent = lisa.error; lisa = null; return; }
-    const cuenta = lisa.cluster.reduce((a, c) => (c ? ((a[c] = (a[c] || 0) + 1), a) : a), {});
-    $("#m-moran-res").innerHTML = `I de Moran = <b>${lisa.I.toFixed(3)}</b>, p = ${lisa.pGlobal.toFixed(3)} (${lisa.n} colonias; ${lisa.aislados} sin valor o sin vecinos).<br>
-      Conglomerados: ${Object.entries(cuenta).map(([k, n]) => `${esc(k)} ${n}`).join(", ")}. Indicador: ${esc(campo)}. Asociación observacional, no causal.`;
-    $("#m-ind").value = "lisa";
-    explicarIndicador();
-    actualizarMapa();
-  }, 30);
+  const actual = $("#m-ind").value;
+  if (actual !== "lisa" && [...$("#m-lisa-var").options].some(o => o.value === actual)) $("#m-lisa-var").value = actual;
+  $("#m-ind").value = "lisa"; lisa = null;
+  explicarIndicador(); actualizarMapa();
 };
+$("#m-lisa-var").onchange = () => actualizarMapa();
 ["#m-ind", "#m-anio", "#m-tipo"].forEach(s => $(s).onchange = async () => {
   if (s !== "#m-ind") lisa = null;
   pausar();
@@ -313,7 +329,7 @@ function sincronizarBarra() {
   if (pocos.length) nota += `Años con menos de 30 boletines procesados (${pocos.join(", ")}) dan mapas más claros por menor comunicación, no necesariamente por menos problemas. `;
   if (campo === "ivht") nota += "El IVHT se normaliza con los datos de cada año: muestra la posición relativa de la colonia en ese año. Si sube de color entre años, subió frente a las demás colonias; su nivel absoluto puede no haber cambiado.";
   if (campo === "recurrencia") nota += "La recurrencia de un año divide los meses con eventos entre los meses de ese año que tuvieron boletines.";
-  if (campo === "lisa") nota += "Los conglomerados se calculan para el año en pantalla: pulsa «Calcular» después de elegir el año.";
+  if (campo === "lisa") nota += "Los conglomerados se recalculan para cada año con la variable elegida en «Conglomerados de». Con pocos eventos en un año casi todas las colonias salen no significativas.";
   $("#l-nota").textContent = nota;
   dibujarHist();
 }
@@ -376,7 +392,7 @@ function filasRadiografia(anio, d, campo, conLisa) {
       norm_frecuencia: c.norm_frecuencia, norm_horas: c.norm_duracion, norm_vulnerabilidad: c.norm_vulnerabilidad, norm_recurrencia: c.norm_recurrencia, norm_deficit: c.norm_deficit,
       ivht: c.ivht, ivht_dimensiones_faltantes: c.ivht_dims_faltantes, pesos_ivht: pesos,
     };
-    if (conLisa) f.lisa_conglomerado = conLisa[i] ?? "";
+    if (conLisa) { f.lisa_conglomerado = conLisa[i] ?? ""; f.lisa_variable = $("#m-lisa-var").value; }
     for (const k in f) f[k] = r4(f[k]);
     return f;
   });
@@ -391,7 +407,7 @@ function bajarCSV(filas, nombre) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function lisaPorColonia(d) {
-  if (!lisa || !geo) return null;
+  if (!lisa || lisa.error || !geo) return null;
   const pos = new Map(geo.features.map((f, i) => [f.properties.colonia_id, lisa.cluster[i]]));
   return d.colonias.map(c => pos.get(c.colonia_id) ?? "");
 }

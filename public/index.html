@@ -93,6 +93,14 @@
         <option value="ivht">IVHT preliminar</option>
         <option value="lisa">Conglomerados LISA</option>
       </select></label>
+      <label id="m-lisa-lbl" hidden>Conglomerados de <select id="m-lisa-var">
+        <option value="frecuencia">Eventos comunicados</option>
+        <option value="tasa_x1000">Eventos por 1,000 habitantes</option>
+        <option value="recurrencia">Recurrencia</option>
+        <option value="horas_documentadas">Horas documentadas</option>
+        <option value="respuesta_documentada_pct">Respuesta documentada (%)</option>
+        <option value="ivht">IVHT preliminar</option>
+      </select></label>
       <label>Año <select id="m-anio"><option value="">Todos</option></select></label>
       <label>Tipo <select id="m-tipo" class="sel-tipo"><option value="">Todos</option></select></label>
     </div>
@@ -248,7 +256,7 @@
       <div class="subpanel" id="sub-lisa">
         <h3>Conglomerados (LISA)</h3>
         <p class="pregunta">¿Los problemas se concentran en alguna zona de la ciudad o están repartidos?</p>
-        <h4>En palabras sencillas</h4><p>Busca grupos de colonias vecinas con valores parecidos, altos o bajos, más de lo que se esperaría por casualidad. Se calcula sobre el indicador que tengas elegido al pulsar «Calcular» en el mapa.</p>
+        <h4>En palabras sencillas</h4><p>Busca grupos de colonias vecinas con valores parecidos, altos o bajos, más de lo que se esperaría por casualidad. Se calcula solo al elegir «Conglomerados LISA» en el mapa, sobre la variable que indiques en «Conglomerados de» y para el año que tengas en pantalla.</p>
         <h4>Ejemplo</h4><p>Si varias colonias contiguas del poniente tienen muchos eventos, el mapa las marca como un foco <b>alto-alto</b>. Eso sugiere una causa común (un pozo, un tanque, un sector de la red) que conviene investigar. Si una colonia con muchos eventos está rodeada de colonias sin problemas, se marca como <b>alto-bajo</b>: es un caso atípico.</p>
         <h4>Cómo se calcula</h4><ol><li>Para cada colonia se identifican sus vecinas: las que comparten límite o esquina.</li><li>Se compara el valor de la colonia con el promedio de sus vecinas.</li><li>Se revuelven los valores al azar 999 veces para ver si el patrón observado podría ser casualidad.</li><li>Se aplica una corrección para no declarar como significativos patrones que salen por azar al revisar cientos de colonias.</li></ol>
         <h4>De dónde salen los datos</h4><p>Cálculo estadístico sobre el indicador elegido (Anselin, 1995). Se hace en tu navegador.</p>
