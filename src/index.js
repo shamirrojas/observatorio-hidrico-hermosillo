@@ -139,7 +139,10 @@ async function admin(env, req, u) {
       revision_pendiente: rev.results[0].n, dedup_pendientes: dd.results[0].n, menciones: men.results[0] });
   }
   if (ruta === "inventariar" && m === "POST") return json(await registrar(env, "inventario_manual", () => inventariar(env)));
-  if (ruta === "lote" && m === "POST") return json(await registrar(env, "lote_manual", () => procesarLote(env)));
+  if (ruta === "lote" && m === "POST") {
+    const reext = await db.prepare("SELECT COUNT(*) n FROM boletines WHERE estado_proceso='reextraer'").first();
+    return json(await registrar(env, reext.n ? "reextraccion_manual" : "lote_manual", () => (reext.n ? reextraerLote(env) : procesarLote(env))));
+  }
   if (ruta === "reextraer" && m === "POST") {
     const r = await db.prepare("UPDATE boletines SET estado_proceso='reextraer' WHERE estado_proceso='extraido'").run();
     return json({ marcados: r.meta.changes, nota: "Se reprocesan en lotes con la tarea programada o con 'Procesar lote'." });
