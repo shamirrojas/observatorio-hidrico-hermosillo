@@ -175,7 +175,14 @@ async function actualizarMapa() {
       const col = color(vals[i]);
       return col ? { fillColor: col, fillOpacity: .78, color: "#fff", weight: .6 } : { fillColor: "#fff", fillOpacity: .35, color: "#999", weight: .5, dashArray: "3" };
     },
-    onEachFeature: (f, l) => l.on("click", () => detalle(f.properties, porId.get(f.properties.colonia_id))),
+    onEachFeature: (f, l) => {
+      l.bindTooltip(() => etiquetaCorta(f.properties, porId.get(f.properties.colonia_id), campo), { sticky: true, direction: "top", opacity: .95 });
+      l.on("click", e => {
+        const c = porId.get(f.properties.colonia_id);
+        L.popup({ maxWidth: 300, autoPanPadding: [20, 20] }).setLatLng(e.latlng).setContent(etiquetaPopup(f.properties, c, campo)).openOn(mapa);
+        detalle(f.properties, c);
+      });
+    },
   }).addTo(mapa);
   if (capa.getBounds().isValid() && !actualizarMapa.encuadrado) { mapa.fitBounds(capa.getBounds()); actualizarMapa.encuadrado = true; }
   const d = campo === "frecuencia" ? 0 : campo === "respuesta_documentada_pct" || campo === "ivht" ? 1 : 2;
@@ -193,6 +200,39 @@ async function actualizarMapa() {
   sincronizarBarra();
   $("#m-nota").textContent = `Periodo: ${ind.periodo.filter(Boolean).join(" a ") || "–"} · ${ind.meses_observados} meses con boletines · ${ind.colonias.filter(c => c.frecuencia > 0).length} colonias con eventos comunicados.`;
 }
+
+// Etiquetas sobre el mapa: nombre al pasar el cursor; resumen al hacer clic
+function valorCampo(c, campo, i) {
+  if (campo === "lisa") return lisa ? (lisa.cluster[i] || "sin valor").replace("_", " ") : "pulsa «Calcular»";
+  const v = c?.[campo];
+  if (v == null) return "sin información";
+  return campo === "frecuencia" ? fmt(v) : campo === "respuesta_documentada_pct" ? fmt(v, 1) + " %" : campo === "ivht" ? fmt(v, 1) : fmt(v, 2);
+}
+function etiquetaCorta(p, c, campo) {
+  const i = geo.features.findIndex(f => f.properties.colonia_id === p.colonia_id);
+  return `<b>${esc(c?.nombre || p.nombre)}</b><br>${esc($("#m-ind").selectedOptions[0].text)}: ${esc(valorCampo(c, campo, i))}`;
+}
+function etiquetaPopup(p, c, campo) {
+  if (!c) return `<b>${esc(p.nombre)}</b><br><span class="mini">Sin datos.</span>`;
+  const i = geo.features.findIndex(f => f.properties.colonia_id === p.colonia_id);
+  const anio = $("#m-anio").value || "todos los años", tipo = $("#m-tipo").value ? TIPOS[$("#m-tipo").value] : "todos los tipos";
+  return `<div class="pop"><b>${esc(c.nombre)}</b><br><span class="mini">${esc(anio)} · ${esc(tipo)}</span>
+    <table><tbody>
+      <tr><td>${esc($("#m-ind").selectedOptions[0].text)}</td><td><b>${esc(valorCampo(c, campo, i))}</b></td></tr>
+      <tr><td>Eventos comunicados</td><td>${fmt(c.frecuencia)}</td></tr>
+      <tr><td>Horas documentadas</td><td>${fmt(c.horas_documentadas, 1)}</td></tr>
+      <tr><td>Recurrencia</td><td>${fmt(c.recurrencia, 3)}</td></tr>
+      <tr><td>Vulnerabilidad socioeconómica</td><td>${c.vuln_socio == null ? "sin información" : fmt(c.vuln_socio, 2)}</td></tr>
+      <tr><td>Sin agua entubada dentro</td><td>${c.deficit_infra == null ? "sin información" : fmt(100 * c.deficit_infra, 1) + " %"}</td></tr>
+      ${campo === "ivht" ? "" : `<tr><td>IVHT preliminar</td><td>${c.ivht == null ? "sin información" : fmt(c.ivht, 1)}</td></tr>`}
+      <tr><td>Población 2020</td><td>${fmt(c.poblacion)}</td></tr>
+    </tbody></table>
+    <a href="#m-detalle" class="ir-ficha">Ficha completa →</a></div>`;
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest(".ir-ficha"); if (!a) return;
+  e.preventDefault(); $("#m-detalle").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 async function detalle(p, c) {
   if (!c) { $("#m-detalle").innerHTML = `<b>${esc(p.nombre)}</b><p class="mini">Sin datos.</p>`; return; }

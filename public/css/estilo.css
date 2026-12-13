@@ -90,3 +90,6 @@ footer { color: var(--suave); font-size: .8rem; text-align: center; padding: 20p
 .btn-sec { cursor: pointer; }
 .lapso label.check { display: flex; flex-direction: row; align-items: center; gap: 6px; }
 .lapso label.check input { width: auto; margin: 0; }
+.pop table { font-size: .78rem; margin-top: 4px; }
+.pop td { padding: 1px 6px 1px 0; }
+.pop td:last-child { text-align: right; white-space: nowrap; }
