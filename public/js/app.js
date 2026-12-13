@@ -136,8 +136,8 @@ async function iniciarMapa() {
   try { geo = await get("/api/colonias.geojson"); }
   catch { $("#m-nota").textContent = "Aún no se ha cargado la capa de colonias. El mapa se activará cuando el administrador la suba."; return; }
   vecinos = vecinosQueen(geo.features);
+  await cargarAnual();
   await actualizarMapa();
-  await cargarLapso();
 }
 
 function clases(vals) {
@@ -151,11 +151,13 @@ function clases(vals) {
 async function actualizarMapa() {
   if (!geo) return;
   const campo = $("#m-ind").value;
-  ind = await get(`/api/indicadores?anio=${$("#m-anio").value}&tipo=${$("#m-tipo").value}`);
+  const anioSel = $("#m-anio").value, tipoSel = $("#m-tipo").value;
+  ind = (A && A.tipo === tipoSel && anioSel && A.datos.get(anioSel)) || await get(`/api/indicadores?anio=${anioSel}&tipo=${tipoSel}`);
   const porId = new Map(ind.colonias.map(c => [c.colonia_id, c]));
   const valor = f => { const c = porId.get(f.properties.colonia_id); return c ? c[campo === "lisa" ? "frecuencia" : campo] : null; };
   const vals = geo.features.map(valor);
-  const cl = clases(vals);
+  const comun = escalaComun();
+  const cl = clases(comun ? [...A.datos.values()].flatMap(d => d.colonias.map(c => c[CAMPO_REAL(campo)])) : vals);
   const color = v => {
     if (v == null) return null;
     if (v === 0) return COLORES[0];
@@ -185,7 +187,10 @@ async function actualizarMapa() {
     cl.cortes.forEach((c, k) => { html += `<i style="background:${color(c)}"></i>${k ? "> " : ""}${fmt(ant, d)}${c !== ant ? " – " + fmt(c, d) : ""}<br>`; ant = c; });
   }
   html += `<i class="rayado"></i>sin información`;
+  if (anioSel) html = html.replace("</b><br>", ` · ${esc(anioSel)}</b><br>`);
+  if (comun) html += `<br><span class="mini">Escala común ${esc(A.anios[0])}–${esc(A.anios[A.anios.length - 1])}</span>`;
   leyenda.getContainer().innerHTML = html;
+  sincronizarBarra();
   $("#m-nota").textContent = `Periodo: ${ind.periodo.filter(Boolean).join(" a ") || "–"} · ${ind.meses_observados} meses con boletines · ${ind.colonias.filter(c => c.frecuencia > 0).length} colonias con eventos comunicados.`;
 }
 
@@ -221,136 +226,145 @@ $("#m-moran").onclick = () => {
     $("#m-moran-res").innerHTML = `I de Moran = <b>${lisa.I.toFixed(3)}</b>, p = ${lisa.pGlobal.toFixed(3)} (${lisa.n} colonias; ${lisa.aislados} sin valor o sin vecinos).<br>
       Conglomerados: ${Object.entries(cuenta).map(([k, n]) => `${esc(k)} ${n}`).join(", ")}. Indicador: ${esc(campo)}. Asociación observacional, no causal.`;
     $("#m-ind").value = "lisa";
-    salirLapso();
     explicarIndicador();
     actualizarMapa();
   }, 30);
 };
 ["#m-ind", "#m-anio", "#m-tipo"].forEach(s => $(s).onchange = async () => {
   if (s !== "#m-ind") lisa = null;
+  pausar();
   explicarIndicador();
-  if (s === "#m-ind") salirLapso();
+  if (s === "#m-tipo") await cargarAnual();
   await actualizarMapa();
-  await cargarLapso();
 });
 
-// ---------- Time lapse por tipo ----------
-const COLOR_TIPO = { corte_programado: "#1f77b4", corte_imprevisto: "#d62728", baja_presion: "#ff7f0e", fuga: "#17becf", falla_electrica: "#9467bd",
-  averia: "#8c564b", sequia: "#bcbd22", calidad_agua: "#2ca02c", drenaje_colectores: "#7f7f7f", sin_tipo: "#444" };
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-const nombreMes = m => `${MESES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;
-let L_ = null, lapsoActivo = false, lapsoTimer = null;
+// ---------- Recorrido por años y radiografía por colonia ----------
+// A guarda los indicadores de cada año para el tipo elegido: permite una escala de colores común y descargar la radiografía.
+let A = null, lapsoTimer = null;
+const CAMPO_REAL = c => (c === "lisa" ? "frecuencia" : c);
 
-function rangoMeses(desde, hasta) {
-  const out = []; let [a, m] = desde.split("-").map(Number); const [ha, hm] = hasta.split("-").map(Number);
-  while (a < ha || (a === ha && m <= hm)) { out.push(`${a}-${String(m).padStart(2, "0")}`); if (++m > 12) { m = 1; a++; } }
-  return out;
+async function cargarAnual() {
+  if (!geo || !R) return;
+  const tipo = $("#m-tipo").value;
+  const anios = R.por_anio.map(a => String(a.anio)).filter(a => /^\d{4}$/.test(a)).sort();
+  if (!anios.length) return;
+  $("#l-mes").textContent = "Cargando años…";
+  const [serie, ...datos] = await Promise.all([get(`/api/serie?tipo=${tipo}`), ...anios.map(a => get(`/api/indicadores?anio=${a}&tipo=${tipo}`))]);
+  const ev = new Map();
+  for (const m of serie) ev.set(m.mes.slice(0, 4), (ev.get(m.mes.slice(0, 4)) || 0) + m.eventos);
+  A = { tipo, anios, datos: new Map(anios.map((a, i) => [a, datos[i]])), ev, bol: new Map(R.por_anio.map(a => [String(a.anio), a.extraidos ?? a.boletines])) };
+  $("#lapso").hidden = false;
+  $("#l-rango").max = anios.length - 1;
+  sincronizarBarra();
 }
 
-async function cargarLapso() {
-  if (!geo) return;
-  let d;
-  try { d = await get(`/api/lapso?tipo=${$("#m-tipo").value}`); } catch { $("#lapso").hidden = true; return; }
-  const bol = new Map(d.boletines_mes.map(r => [r.mes, r.boletines]));
-  const todos = [...bol.keys(), ...d.eventos_mes.map(r => r.mes)].sort();
-  if (!todos.length) { $("#lapso").hidden = true; return; }
-  let meses = rangoMeses(todos[0], todos[todos.length - 1]);
-  const anio = $("#m-anio").value;
-  if (anio) meses = meses.filter(m => m.startsWith(anio));
-  const porMes = new Map();
-  for (const [mes, col, tipo, n] of d.filas) { if (!porMes.has(mes)) porMes.set(mes, []); porMes.get(mes).push([col, tipo, n]); }
-  const prev = L_ ? L_.meses[+$("#l-rango").value] : null;
-  L_ = { meses, bol, ev: new Map(d.eventos_mes.map(r => [r.mes, r.eventos])), porMes, tipo: d.tipo };
-  $("#lapso").hidden = false;
-  const r = $("#l-rango"); r.max = Math.max(0, meses.length - 1);
-  const k = prev ? meses.indexOf(prev) : -1;
-  r.value = k >= 0 ? k : meses.length - 1;
+const escalaComun = () => !!(A && $("#l-fija").checked && $("#m-anio").value && A.tipo === $("#m-tipo").value && $("#m-ind").value !== "lisa");
+
+function sincronizarBarra() {
+  if (!A) return;
+  const anio = $("#m-anio").value, k = A.anios.indexOf(anio);
+  if (k >= 0) $("#l-rango").value = k;
+  $("#l-mes").textContent = anio || "Todos los años juntos";
+  $("#l-todos").hidden = !anio;
+  const campo = $("#m-ind").value;
+  const pocos = A.anios.filter(a => (A.bol.get(a) || 0) < 30);
+  let nota = "Cada posición de la barra es un año. Las barras muestran los eventos comunicados de cada año (con el tipo elegido arriba). ";
+  nota += $("#l-fija").checked ? "Con «misma escala» un color significa el mismo valor en todos los años, así puedes compararlos. " : "Sin «misma escala» los cortes de color se recalculan cada año: sirve para ver el orden entre colonias dentro del año, no para comparar años. ";
+  if (pocos.length) nota += `Años con menos de 30 boletines procesados (${pocos.join(", ")}) dan mapas más claros por menor comunicación, no necesariamente por menos problemas. `;
+  if (campo === "ivht") nota += "El IVHT se normaliza con los datos de cada año: muestra la posición relativa de la colonia en ese año. Si sube de color entre años, subió frente a las demás colonias; su nivel absoluto puede no haber cambiado.";
+  if (campo === "recurrencia") nota += "La recurrencia de un año divide los meses con eventos entre los meses de ese año que tuvieron boletines.";
+  if (campo === "lisa") nota += "Los conglomerados se calculan para el año en pantalla: pulsa «Calcular» después de elegir el año.";
+  $("#l-nota").textContent = nota;
   dibujarHist();
-  if (lapsoActivo) pintarLapso(); else $("#l-mes").textContent = nombreMes(meses[+r.value]);
 }
 
 function dibujarHist() {
-  const c = $("#l-hist"); if (!L_ || !c.clientWidth) return;
-  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 46;
+  const c = $("#l-hist"); if (!A || !c.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 58;
   c.width = W * dpr; c.height = H * dpr;
   const x = c.getContext("2d"); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
-  const n = L_.meses.length, bw = W / n, max = Math.max(1, ...L_.meses.map(m => L_.ev.get(m) || 0));
-  const i = +$("#l-rango").value, v = +$("#l-ventana").value, ini = v ? i - v + 1 : 0;
-  L_.meses.forEach((m, k) => {
-    if (!L_.bol.get(m)) { x.fillStyle = "#e6e6e6"; x.fillRect(k * bw, H - 6, Math.max(1, bw - 0.5), 6); return; }
-    const h = Math.max(2, (H - 8) * (L_.ev.get(m) || 0) / max);
-    x.fillStyle = lapsoActivo && k <= i && k >= ini ? (k === i ? "#a50f15" : "#fb6a4a") : "#9ecae1";
-    x.fillRect(k * bw, H - h, Math.max(1, bw - 0.5), h);
+  const n = A.anios.length, bw = W / n, max = Math.max(1, ...A.anios.map(a => A.ev.get(a) || 0)), sel = $("#m-anio").value;
+  x.font = "11px system-ui"; x.textAlign = "center";
+  A.anios.forEach((a, k) => {
+    const v = A.ev.get(a) || 0, h = Math.max(2, 30 * v / max), cx = k * bw + bw / 2;
+    x.fillStyle = a === sel ? "#a50f15" : sel ? "#c6dbef" : "#6baed6";
+    x.fillRect(k * bw + bw * .15, 44 - h, bw * .7, h);
+    x.fillStyle = "#333"; x.textBaseline = "bottom"; x.fillText(fmt(v), cx, 44 - h - 1);
+    x.textBaseline = "top"; x.font = a === sel ? "bold 11px system-ui" : "11px system-ui"; x.fillText(a, cx, 46); x.font = "11px system-ui";
   });
-  x.fillStyle = "#555"; x.font = "10px system-ui"; x.textBaseline = "top";
-  let ult = "";
-  L_.meses.forEach((m, k) => { const a = m.slice(0, 4); if (a !== ult && (m.endsWith("-01") || k === 0)) { x.fillText(a, k * bw + 2, 0); ult = a; } });
 }
 
-function pintarLapso() {
-  if (!L_ || !capa) return;
-  lapsoActivo = true; $("#l-salir").hidden = false;
-  const i = +$("#l-rango").value, v = +$("#l-ventana").value, ini = v ? Math.max(0, i - v + 1) : 0;
-  const ventana = L_.meses.slice(ini, i + 1);
-  const agg = new Map();
-  for (const m of ventana) for (const [col, tipo, n] of L_.porMes.get(m) || []) {
-    const a = agg.get(col) || { n: 0, t: {} }; a.n += n; for (const t of tipo.split("|")) a.t[t] = (a.t[t] || 0) + n; agg.set(col, a);
-  }
-  const porTipo = !L_.tipo;
-  const dom = a => Object.entries(a.t).sort((p, q) => q[1] - p[1])[0][0];
-  const claseN = n => (n >= 5 ? 4 : n >= 3 ? 3 : n);
-  capa.eachLayer(l => {
-    const a = agg.get(l.feature.properties.colonia_id);
-    l.setStyle(a ? { fillColor: porTipo ? COLOR_TIPO[dom(a)] || "#444" : COLORES[claseN(a.n)], fillOpacity: .85, color: "#fff", weight: .6, dashArray: null }
-                 : { fillColor: "#f4f4f4", fillOpacity: .35, color: "#bbb", weight: .4, dashArray: null });
-  });
-  const sinBol = ventana.filter(m => !L_.bol.get(m)).length;
-  const etiqueta = ventana.length > 1 ? `${nombreMes(ventana[0])} a ${nombreMes(ventana[ventana.length - 1])}` : nombreMes(ventana[0]);
-  $("#l-mes").textContent = etiqueta;
-  const eventos = ventana.reduce((s, m) => s + (L_.ev.get(m) || 0), 0);
-  let html = `<b>${esc(L_.tipo ? TIPOS[L_.tipo] : "Tipo más frecuente")}</b><br><span class="mini">${esc(etiqueta)}</span><br>`;
-  if (porTipo) {
-    const presentes = new Set([...agg.values()].map(dom));
-    html += Object.keys(COLOR_TIPO).filter(t => presentes.has(t)).map(t => `<i style="background:${COLOR_TIPO[t]}"></i>${esc(TIPOS[t] || "Sin tipo")}`).join("<br>") || "Sin eventos localizados";
-  } else html += [[1, "1 evento"], [2, "2 eventos"], [3, "3 a 4"], [4, "5 o más"]].map(([k, t]) => `<i style="background:${COLORES[k]}"></i>${t}`).join("<br>");
-  html += `<br><i style="background:#f4f4f4"></i>sin eventos comunicados`;
-  leyenda.getContainer().innerHTML = html;
-  $("#m-nota").textContent = `${fmt(eventos)} eventos comunicados en la ventana · ${fmt(agg.size)} colonias con eventos localizados` +
-    (sinBol ? ` · ${sinBol} ${sinBol === 1 ? "mes" : "meses"} sin boletines en la ventana` : "") + ".";
-  dibujarHist();
+function irAnio(k) {
+  if (!A) return;
+  $("#m-anio").value = A.anios[k]; lisa = null;
+  explicarIndicador(); actualizarMapa();
 }
-
 function pausar() { clearInterval(lapsoTimer); lapsoTimer = null; $("#l-play").textContent = "▶"; }
-function salirLapso() {
-  pausar();
-  if (!lapsoActivo) return;
-  lapsoActivo = false; $("#l-salir").hidden = true;
-  if (L_) $("#l-mes").textContent = nombreMes(L_.meses[+$("#l-rango").value]);
-  dibujarHist();
-}
-$("#l-rango").oninput = () => pintarLapso();
-$("#l-ventana").onchange = () => { if (lapsoActivo) pintarLapso(); else dibujarHist(); };
+$("#l-rango").oninput = () => { pausar(); irAnio(+$("#l-rango").value); };
+$("#l-fija").onchange = () => actualizarMapa();
 $("#l-vel").onchange = () => { if (lapsoTimer) { pausar(); $("#l-play").click(); } };
+$("#l-todos").onclick = () => { pausar(); $("#m-anio").value = ""; lisa = null; actualizarMapa(); };
 $("#l-play").onclick = () => {
   if (lapsoTimer) return pausar();
-  if (!L_) return;
-  const r = $("#l-rango");
-  if (+r.value >= +r.max) r.value = 0;
-  pintarLapso();
+  if (!A) return;
+  let k = A.anios.indexOf($("#m-anio").value);
+  k = k < 0 || k >= A.anios.length - 1 ? 0 : k;
+  irAnio(k);
   $("#l-play").textContent = "❚❚";
-  lapsoTimer = setInterval(() => {
-    if (+r.value >= +r.max) return pausar();
-    r.value = +r.value + 1; pintarLapso();
-  }, +$("#l-vel").value);
+  lapsoTimer = setInterval(() => { k++; if (k >= A.anios.length) return pausar(); irAnio(k); }, +$("#l-vel").value);
 };
-$("#l-salir").onclick = () => { salirLapso(); actualizarMapa(); };
 $("#l-hist").onclick = e => {
-  if (!L_) return;
+  if (!A) return;
   const b = e.currentTarget.getBoundingClientRect();
-  $("#l-rango").value = Math.min(L_.meses.length - 1, Math.floor((e.clientX - b.left) / b.width * L_.meses.length));
-  pintarLapso();
+  pausar(); irAnio(Math.min(A.anios.length - 1, Math.floor((e.clientX - b.left) / b.width * A.anios.length)));
 };
 window.addEventListener("resize", dibujarHist);
+
+// Radiografía: una fila por colonia con todos los parámetros del periodo
+const r4 = v => (v == null || v === "" ? v : typeof v === "number" ? Math.round(v * 1e4) / 1e4 : v);
+function filasRadiografia(anio, d, campo, conLisa) {
+  const pesos = Object.entries(d.pesos || {}).map(([k, v]) => `${k} ${v}`).join("; ");
+  return d.colonias.map((c, i) => {
+    const f = {
+      anio: anio || "todos", tipo_evento: d.filtros?.tipo || "todos", indicador: campo, valor_indicador: campo === "lisa" ? (conLisa?.[i] ?? "") : c[campo],
+      meses_con_boletines: d.meses_observados, periodo_desde: d.periodo?.[0], periodo_hasta: d.periodo?.[1],
+      colonia_id: c.colonia_id, colonia: c.nombre, poblacion_2020: c.poblacion,
+      eventos_comunicados: c.frecuencia, meses_con_eventos: c.meses_con_eventos, recurrencia: c.recurrencia, eventos_por_1000_hab: c.tasa_x1000,
+      horas_documentadas: c.horas_documentadas, eventos_con_duracion: c.eventos_con_duracion, cobertura_duracion: c.cobertura_duracion,
+      eventos_con_respuesta: c.eventos_con_respuesta, respuesta_documentada_pct: c.respuesta_documentada_pct,
+      vulnerabilidad_socioeconomica: c.vuln_socio, deficit_infraestructura: c.deficit_infra,
+      norm_frecuencia: c.norm_frecuencia, norm_horas: c.norm_duracion, norm_vulnerabilidad: c.norm_vulnerabilidad, norm_recurrencia: c.norm_recurrencia, norm_deficit: c.norm_deficit,
+      ivht: c.ivht, ivht_dimensiones_faltantes: c.ivht_dims_faltantes, pesos_ivht: pesos,
+    };
+    if (conLisa) f.lisa_conglomerado = conLisa[i] ?? "";
+    for (const k in f) f[k] = r4(f[k]);
+    return f;
+  });
+}
+function bajarCSV(filas, nombre) {
+  const cols = Object.keys(filas[0] || {});
+  const e = v => (v == null ? "" : /[",\n\r]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  const txt = "﻿" + [cols.join(","), ...filas.map(f => cols.map(c => e(f[c])).join(","))].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+  a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function lisaPorColonia(d) {
+  if (!lisa || !geo) return null;
+  const pos = new Map(geo.features.map((f, i) => [f.properties.colonia_id, lisa.cluster[i]]));
+  return d.colonias.map(c => pos.get(c.colonia_id) ?? "");
+}
+$("#l-csv").onclick = () => {
+  if (!ind) return;
+  const campo = $("#m-ind").value, anio = $("#m-anio").value, tipo = $("#m-tipo").value;
+  bajarCSV(filasRadiografia(anio, ind, campo, lisaPorColonia(ind)), `radiografia_${campo}_${anio || "todos-los-anios"}_${tipo || "todos-los-tipos"}.csv`);
+};
+$("#l-csv-todos").onclick = () => {
+  if (!A) return;
+  const campo = $("#m-ind").value === "lisa" ? "frecuencia" : $("#m-ind").value;
+  bajarCSV(A.anios.flatMap(a => filasRadiografia(a, A.datos.get(a), campo, null)), `radiografia_${campo}_por_anio_${A.tipo || "todos-los-tipos"}.csv`);
+};
 
 // ---------- Tendencia ----------
 let g1, g2;

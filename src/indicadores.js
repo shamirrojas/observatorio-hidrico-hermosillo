@@ -46,7 +46,8 @@ export async function indicadoresColonia(db, q = {}, pesos = PESOS_IVHT) {
     const a = porId.get(c.colonia_id) || { frecuencia: 0, meses_con_eventos: 0, horas_documentadas: 0, eventos_con_duracion: 0, eventos_con_respuesta: 0 };
     return {
       colonia_id: c.colonia_id, nombre: c.nombre_oficial, poblacion: c.poblacion,
-      frecuencia: a.frecuencia, recurrencia: a.meses_con_eventos / meses, horas_documentadas: a.horas_documentadas,
+      frecuencia: a.frecuencia, meses_con_eventos: a.meses_con_eventos, eventos_con_duracion: a.eventos_con_duracion, eventos_con_respuesta: a.eventos_con_respuesta,
+      recurrencia: a.meses_con_eventos / meses, horas_documentadas: a.horas_documentadas,
       cobertura_duracion: a.frecuencia ? a.eventos_con_duracion / a.frecuencia : null,
       respuesta_documentada_pct: a.frecuencia ? 100 * a.eventos_con_respuesta / a.frecuencia : null,
       tasa_x1000: c.poblacion > 0 ? 1000 * a.frecuencia / c.poblacion : null,
@@ -63,6 +64,8 @@ export async function indicadoresColonia(db, q = {}, pesos = PESOS_IVHT) {
     const faltan = Object.keys(dims).filter(d => dims[d][i] == null);
     r.ivht = faltan.length ? null : 100 * Object.keys(dims).reduce((s, d) => s + pesos[d] * dims[d][i], 0);
     r.ivht_dims_faltantes = faltan.join("|") || null;
+    r.norm_frecuencia = dims.frecuencia[i]; r.norm_duracion = dims.duracion[i]; r.norm_vulnerabilidad = dims.vulnerabilidad_socioeconomica[i];
+    r.norm_recurrencia = dims.recurrencia[i]; r.norm_deficit = dims.deficit_infraestructura[i];
   });
   return { meses_observados: obs?.n || 0, periodo: [obs?.desde?.slice(0, 7) || null, obs?.hasta?.slice(0, 7) || null], filtros: q, pesos, colonias: filas };
 }
@@ -77,22 +80,3 @@ export async function serieMensual(db, q = {}) {
   return bol.map(b => ({ mes: b.mes, boletines: b.boletines, eventos: m.get(b.mes)?.eventos || 0, con_respuesta: m.get(b.mes)?.con_respuesta || 0 }));
 }
 
-// Serie mes a mes por colonia para el time lapse del mapa. Cuenta eventos canónicos (tras deduplicar);
-// el tipo de cada evento es el del registro canónico. Con filtro de tipo se incluyen los grupos que contengan ese tipo.
-export async function lapsoMensual(db, q = {}) {
-  const f = filtros({ tipo: q.tipo });
-  const cte = `WITH ${CTE_EVENTOS},
-    gc AS (SELECT canon, tipo FROM g WHERE evento_id = canon),
-    ec2 AS (SELECT DISTINCT g.canon, ec.colonia_id FROM evento_colonia ec JOIN g ON g.evento_id = ec.evento_id
-            WHERE ec.colonia_id IS NOT NULL AND ec.tipo_afectacion = 'afectada' AND ec.revision <> 'rechazado')`;
-  const filas = (await db.prepare(`${cte}
-    SELECT substr(ge.fecha,1,7) mes, ec2.colonia_id, COALESCE(gc.tipo,'sin_tipo') tipo, COUNT(*) n
-    FROM ec2 JOIN ge ON ge.canon = ec2.canon LEFT JOIN gc ON gc.canon = ge.canon
-    ${f.where ? f.where + " AND" : "WHERE"} ge.fecha IS NOT NULL GROUP BY mes, ec2.colonia_id, tipo`).bind(...f.params).all()).results;
-  const eventos = (await db.prepare(`${cte}
-    SELECT substr(ge.fecha,1,7) mes, COUNT(*) eventos, SUM(ge.canon IN (SELECT canon FROM ec2)) localizados
-    FROM ge ${f.where ? f.where + " AND" : "WHERE"} ge.fecha IS NOT NULL GROUP BY mes`).bind(...f.params).all()).results;
-  const bol = (await db.prepare(`SELECT substr(fecha_publicacion,1,7) mes, COUNT(*) boletines FROM boletines
-    WHERE duplicado_de IS NULL AND texto IS NOT NULL AND fecha_publicacion IS NOT NULL GROUP BY mes`).all()).results;
-  return { tipo: q.tipo || null, boletines_mes: bol, eventos_mes: eventos, filas: filas.map(r => [r.mes, r.colonia_id, r.tipo, r.n]) };
-}

@@ -98,24 +98,23 @@
     </div>
     <div class="grid2">
       <div><div id="mapa"></div>
-        <div id="lapso" class="lapso" hidden aria-label="Time lapse por tipo de evento">
-          <canvas id="l-hist" height="46" title="Eventos comunicados por mes. Haz clic para ir a ese mes."></canvas>
+        <div id="lapso" class="lapso" hidden aria-label="Recorrido por años del indicador">
+          <canvas id="l-hist" height="58" title="Eventos comunicados por año. Haz clic en un año para verlo."></canvas>
           <div class="lapso-ctrl">
-            <button id="l-play" type="button" class="btn" title="Reproducir o pausar">▶</button>
-            <input id="l-rango" type="range" min="0" max="0" value="0" aria-label="Mes">
-            <span id="l-mes" class="lapso-mes">Time lapse</span>
+            <button id="l-play" type="button" class="btn" title="Reproducir o pausar el recorrido por años">▶</button>
+            <input id="l-rango" type="range" min="0" max="0" value="0" step="1" aria-label="Año">
+            <span id="l-mes" class="lapso-mes">Por año</span>
           </div>
           <div class="lapso-ctrl mini">
-            <label>Mostrar <select id="l-ventana">
-              <option value="1">solo ese mes</option>
-              <option value="3">ese mes y los 2 anteriores</option>
-              <option value="12">últimos 12 meses</option>
-              <option value="0">acumulado desde el inicio</option>
-            </select></label>
-            <label>Velocidad <select id="l-vel"><option value="1400">lenta</option><option value="800" selected>normal</option><option value="350">rápida</option></select></label>
-            <button id="l-salir" type="button" class="btn sec" hidden>Volver al indicador</button>
+            <label class="check"><input type="checkbox" id="l-fija" checked> Misma escala de colores en todos los años</label>
+            <label>Velocidad <select id="l-vel"><option value="2500">lenta</option><option value="1500" selected>normal</option><option value="700">rápida</option></select></label>
+            <button id="l-todos" type="button" class="btn sec" hidden>Ver todos los años juntos</button>
           </div>
-          <p class="mini" id="l-nota">Mueve la barra o pulsa ▶ para ver, mes a mes, qué colonias tuvieron eventos comunicados del tipo elegido arriba en «Tipo». Con «Todos», cada colonia toma el color del tipo más frecuente en la ventana. Un mes gris en la gráfica no tuvo boletines: ahí la ausencia de color no significa ausencia de problemas.</p>
+          <div class="lapso-ctrl mini">
+            <button id="l-csv" type="button" class="btn sec">Descargar radiografía de lo que ves (CSV)</button>
+            <button id="l-csv-todos" type="button" class="btn sec">Descargar todos los años, una fila por colonia y año (CSV)</button>
+          </div>
+          <p class="mini" id="l-nota"></p>
         </div>
         <p class="mini" id="m-nota"></p></div>
       <div>
