@@ -41,9 +41,9 @@ Navegador ─► /            sitio público (Leaflet, Chart.js, Moran/LISA calc
 ## Despliegue desde GitHub (una sola vez)
 
 1. En Cloudflare entra a **Workers & Pages → Create → Import a repository** y elige este repositorio.
-2. El nombre del proyecto debe ser `observatorio-hidrico`, igual que en `wrangler.toml`. Deja vacío el *build command*. El *deploy command* es `npx wrangler deploy`. El paso `[build]` de `wrangler.toml` copia Leaflet y Chart.js desde `node_modules`.
+2. El nombre del proyecto debe ser `observatorio-hidrico-hermosillo`, igual que en `wrangler.toml`. Deja vacío el *build command*. El *deploy command* es `npx wrangler deploy`. El paso `[build]` de `wrangler.toml` copia Leaflet y Chart.js desde `node_modules`.
 3. Cuando termine el primer despliegue, entra a **Settings → Variables and Secrets** y agrega un secreto `ADMIN_PASSWORD` con una contraseña larga.
-4. Abre `https://observatorio-hidrico.<tu-subdominio>.workers.dev/admin.html`, entra y pulsa **Revisar portal ahora**. Después pulsa **Procesar un lote**, o espera a la tarea programada.
+4. Abre `https://observatorio-hidrico-hermosillo.<tu-subdominio>.workers.dev/admin.html`, entra y pulsa **Revisar portal ahora**. Después pulsa **Procesar un lote**, o espera a la tarea programada.
 
 Cada `git push` a `main` vuelve a desplegar. Si cambias el esquema, agrega una migración nueva y ejecuta `npm run migrar`.
 
